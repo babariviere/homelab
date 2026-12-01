@@ -4,6 +4,18 @@
   atticKey = "/var/lib/secrets/spindle-attic.pem";
   atticEnv = "/run/spindle-attic/public.env";
   atticURL = "http://127.0.0.1:8080";
+  # Carry common tools in the immutable guest store, not on the job's PATH.
+  # Each workflow still selects and activates its own dependencies.
+  ciSystem = inputs.tangled.nixosConfigurations.spindle-nixos.extendModules {
+    modules = [ ({ pkgs, ... }: {
+      system.extraDependencies = with pkgs; [
+        nodejs_22 pnpm just ripgrep patchelf curl gnutar zstd gzip ast-grep jq yq-go mise
+      ];
+    }) ];
+  };
+  ciImage = inputs.tangled.packages.x86_64-linux.spindle-nixos-image.override {
+    nixosSystem = ciSystem;
+  };
 in {
   imports = [ inputs.tangled.nixosModules.spindle ];
   services.tangled.spindle = {
@@ -60,11 +72,13 @@ in {
     after = [ "spindle-attic-key.service" ];
   };
   systemd.services.spindle = {
+    # The upload verifier runs "nix store verify" before forwarding to Attic.
+    environment.NIX_CONFIG = "extra-experimental-features = nix-command";
     requires = [ "spindle-attic-key.service" ];
     wants = [ "atticd.service" ];
     after = [ "spindle-attic-key.service" "atticd.service" ];
   };
   systemd.tmpfiles.rules = [
-    "L+ /var/lib/spindle/images/nixos - - - - ${inputs.tangled.packages.x86_64-linux.spindle-nixos-image}"
+    "L+ /var/lib/spindle/images/nixos - - - - ${ciImage}"
   ];
 }
