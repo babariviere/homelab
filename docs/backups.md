@@ -56,9 +56,17 @@ Only after a successful restore, enable `fleet-backup.timer` with `--now`.
 The sender snapshots this fleet's Btrfs root subvolume, then reads an explicit
 list of application paths, never the incoming repository. Home captures
 the listed application trees from the point-in-time snapshot.
-Forge captures knot data, config and its master key. This is not a full-host
+Forge captures knot data, config, its master key, and the spindle VM directory.
+The Btrfs snapshot captures the running VM disk as if power had been cut.
+Restore the disk into an isolated directory; rebuild the VM from the matching
+pinned flake. Never run two copies with the same signing key on the network.
+For an offline check, run `qemu-img check` on the restored qcow2. Convert a
+scratch copy to raw, replay its ext4 journal, and extract the spindle database
+(including WAL if present) and signing key. Run SQLite `PRAGMA integrity_check`
+and compare the recovered key's public point with the live DID document. Keep
+the scratch directory root-only and delete it afterwards. This is not a full-host
 backup. Keep an independent inventory and offline copies of Podman secrets,
-signing keys, and recovery credentials. Spindle/PDS state is not covered yet.
+signing keys, and recovery credentials. No personal PDS is hosted here.
 
 ## Verify and maintain
 

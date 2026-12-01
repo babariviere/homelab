@@ -12,8 +12,8 @@
           system.stateVersion = "26.05";
           networking.firewall.allowedTCPPorts = [ 6555 ];
           services.tangled.spindle.server.admission = "closed";
-          services.tangled.spindle.server.maxJobCount = 1;
-          services.tangled.spindle.pipelines.nixery.maxConcurrentWorkflows = 1;
+          services.tangled.spindle.server.maxJobCount = 2;
+          services.tangled.spindle.pipelines.nixery.maxConcurrentWorkflows = 2;
           systemd.services.spindle.preStart = ''
             dir=/var/lib/secrets
             install -d -m 0700 "$dir"

@@ -7,7 +7,7 @@ var=$(findmnt -n -o FSROOT /var)
 [[ $(findmnt -n -o FSTYPE /var) = btrfs && $root = /root && $var = "$root/ostree/deploy/default/var" ]]
 case "${FLEET_ROLE:?}" in
   home) paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi lib/shelfmark srv/book-dock) ;;
-  forge) paths=(lib/knot) ;;
+  forge) paths=(lib/knot lib/spindle-vm) ;;
   *) exit 2 ;;
 esac
 # Never include incoming peer backups, container storage, or restic credentials.
@@ -28,4 +28,5 @@ btrfs subvolume snapshot -r /sysroot "$snap"
 trap 'cd /; btrfs subvolume delete "$snap"' EXIT
 cd "$snap/${var#"$root"/}"
 for p in "${paths[@]}"; do [[ -d $p ]] || { echo "Missing backup source: $p" >&2; exit 1; }; done
+if [[ $FLEET_ROLE = forge ]]; then test -s lib/spindle-vm/spindle.qcow2; fi
 restic backup --host "$FLEET_ROLE" --tag fleet "${paths[@]}"

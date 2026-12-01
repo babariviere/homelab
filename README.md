@@ -1,12 +1,49 @@
-# home-os
+# Homelab
 
-Fleet bring-up: [forge cutover](docs/forge.md) and [peer backups](docs/backups.md).
+Two servers share a [bootc](https://github.com/bootc-dev/bootc) build based on
+[ucore](https://github.com/ublue-os/ucore). They boot separate images:
 
-A custom [bootc](https://github.com/bootc-dev/bootc) image for my home server, built on [Universal Blue's ucore](https://github.com/ublue-os/ucore) (Fedora CoreOS-based). The entire OS is an immutable OCI container image that updates itself atomically.
+| Host | LAN address | Image | Role |
+|---|---|---|---|
+| `ducky` | `192.168.1.173` | `ghcr.io/babariviere/home-os` | Home automation, documents and books |
+| `forge` | `192.168.1.172` | `ghcr.io/babariviere/forge-os` | Tangled Git hosting and CI |
 
-## Services
+## Forge: access and security
 
-All services run as rootless Podman containers managed by [systemd quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html), baked into the image at build time.
+Use [tangled.org](https://tangled.org/) to manage repositories and pipelines.
+[Knot](https://knot.babariviere.com/xrpc/_health) stores the repos;
+[spindle](https://spindle.babariviere.com/_health) runs their CI. Those links
+are health checks, not dashboards. The account uses its existing PDS.
+
+- UniFi forwards TCP **443** (Caddy HTTPS) and **2222** (Git SSH) to forge.
+  Do not forward admin SSH, backup traffic, or backend ports 5555 and 6555.
+- Public DNS must resolve both names to the WAN IP. If a tailnet client gets
+  an empty page, check `tailscale dns query spindle.babariviere.com`. Exact
+  NextDNS rewrites for `knot.babariviere.com` and `spindle.babariviere.com`
+  should point to forge (`100.68.154.86`), not ducky.
+- Knot requires push permission and a registered SSH key. Spindle has closed
+  admission and allows two concurrent jobs in a separate NixOS VM. The VM's
+  firewall blocks new connections to forge, private networks, and the tailnet.
+  Keep backup, signing, and deployment credentials out of CI workflows.
+- The weekly `forge-update-review.timer` **reports**, but does not deploy,
+  changes to the forge candidate image, Knot 2's amd64 digest, and the spindle
+  source release. Read `journalctl -u forge-update-review.service` on forge.
+  A matching digest is not a vulnerability scan.
+
+See the [forge runbook](docs/forge.md) for deployment and repository migration.
+
+## Backups
+
+Each host sends a nightly encrypted restic snapshot to an append-only
+repository on the other host. Forge includes knot state and the spindle VM's
+persistent disk. The spindle recovery drill checked SQLite integrity and
+matched the restored signing key to the live public DID, without stopping CI.
+Keep an off-site copy and escrow the recovery passwords separately.
+See [peer backups and restore procedures](docs/backups.md).
+
+## Home services
+
+Systemd manages these containers through [Podman Quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html).
 
 | Service | Purpose |
 |---|---|
@@ -20,7 +57,7 @@ All services run as rootless Podman containers managed by [systemd quadlets](htt
 | [Home Assistant](https://www.home-assistant.io/) | Home automation hub (also the Apple HomeKit bridge) |
 | [Matter Server](https://github.com/matter-js/matterjs-server) | Matter controller for Home Assistant |
 
-## How it works
+### Home updates
 
 - The OS image is built via GitHub Actions and pushed to `ghcr.io/babariviere/home-os`
 - The server runs `bootc-fetch-apply-updates` to automatically pull and apply OS updates
@@ -28,7 +65,7 @@ All services run as rootless Podman containers managed by [systemd quadlets](htt
 - Each service group has its own isolated Podman network, bridged to Caddy for reverse proxy access
 - TLS certificates are provisioned automatically by Caddy using Cloudflare DNS-01 challenges
 
-## Networking
+## Home networking
 
 The host lives on the **Servers** VLAN (10). Most services need nothing more than that.
 
@@ -78,10 +115,10 @@ Note there is no host firewall restricting the Default-VLAN leg (`enp1s0.1`) its
 so the host is reachable from the Default VLAN. Locking that down is a future
 improvement.
 
-## Remote access
+### Home remote access
 
 Everything is private by default: services are reachable on the LAN and over
-Tailscale only, and the router forwards no inbound ports (Caddy still gets valid
+Tailscale only, and the router forwards no inbound ports to ducky (Caddy still gets valid
 certificates via Cloudflare DNS-01, which needs no inbound connectivity).
 
 The only public service is **libook**. The outbound Cloudflare Tunnel forwards
@@ -100,6 +137,7 @@ Requires [just](https://just.systems/) and Podman.
 
 ```bash
 just build
+just build-forge
 ```
 
 To build a QCOW2 VM image or ISO for installation:

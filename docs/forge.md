@@ -72,7 +72,7 @@ repo-identity-preserving move between knots. A new copy has a new DID.
 ## Spindle and PDS
 The pinned flake in `hosts/forge/spindle/` builds a **separate NixOS VM**.
 The signing key is generated in the guest on first boot. Do not copy it into
-the flake. Keep admission closed. Start with one job at a time.
+the flake. Keep admission closed. Allow up to two concurrent jobs.
 
 Copy the flake files to `/var/lib/forge-build/spindle` on forge. In a Nix
 build container, mount that directory at /work and the dedicated Podman
