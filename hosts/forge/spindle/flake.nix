@@ -1,0 +1,37 @@
+{
+  inputs.tangled.url = "git+https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is?rev=af4f4d69adfc252b6a06cf3394e37ddf6eb4a4e2&shallow=1";
+  inputs.nixpkgs.follows = "tangled/nixpkgs";
+  outputs = inputs@{ nixpkgs, ... }: {
+    nixosConfigurations.spindle = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; };
+      modules = [
+        ./guest.nix
+        ({ pkgs, ... }: {
+          networking.hostName = "spindle";
+          system.stateVersion = "26.05";
+          networking.firewall.allowedTCPPorts = [ 6555 ];
+          services.tangled.spindle.server.admission = "closed";
+          services.tangled.spindle.server.maxJobCount = 1;
+          services.tangled.spindle.pipelines.nixery.maxConcurrentWorkflows = 1;
+          systemd.services.spindle.preStart = ''
+            dir=/var/lib/secrets
+            install -d -m 0700 "$dir"
+            if ! test -s "$dir/spindle-key.pem"; then
+              umask 077
+              ${pkgs.openssl}/bin/openssl ecparam -name prime256v1 -genkey -noout -out "$dir/key.new"
+              mv "$dir/key.new" "$dir/spindle-key.pem"
+            fi
+          '';
+          virtualisation.vmVariant.virtualisation = {
+            graphics = false;
+            memorySize = 6144;
+            cores = 2;
+            diskSize = 24576;
+            forwardPorts = [{ from = "host"; host.port = 6555; guest.port = 6555; }];
+          };
+        })
+      ];
+    };
+  };
+}

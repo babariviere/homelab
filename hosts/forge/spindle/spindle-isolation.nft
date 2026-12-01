@@ -1,0 +1,13 @@
+table inet fleet_spindle {
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname "spindlevm0" ct state established,related accept
+        iifname "spindlevm0" drop
+    }
+    chain forward {
+        type filter hook forward priority -10; policy accept;
+        iifname "spindlevm0" ct state established,related accept
+        iifname "spindlevm0" meta nfproto ipv6 drop
+        iifname "spindlevm0" ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } drop
+    }
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run on forge after building the flake as /work/vm inside forge-spindle-nix.
+set -euo pipefail
+[[ $(hostname) = forge ]]
+cd /var/lib/forge-build/spindle
+vm=$(readlink vm)
+[[ $vm = /nix/store/*-nixos-vm ]]
+store=$(podman volume inspect --format '{{.Mountpoint}}' forge-spindle-nix)
+[[ -x $store/${vm#/nix/}/bin/run-spindle-vm || -L $store/${vm#/nix/}/bin/run-spindle-vm ]]
+install -d -m 0700 /var/lib/spindle-vm
+ln -sfn "$vm" /var/lib/spindle-vm/vm
+touch /var/lib/spindle-vm/deployed
+systemctl daemon-reload
+systemctl start spindle-vm
+curl --retry 20 --retry-all-errors --retry-delay 3 --max-time 4 --retry-max-time 110 \
+    --fail --silent --show-error http://127.0.0.1:6555/_health

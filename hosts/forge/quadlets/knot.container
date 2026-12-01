@@ -1,0 +1,22 @@
+[Unit]
+Description=Tangled knot
+ConditionPathExists=/etc/knot/config.toml
+ConditionPathExists=/etc/knot/knot.env
+After=network-online.target
+
+[Container]
+Image=atcr.io/tangled.org/knot@sha256:5d4f11bb9e9573727cb9eb28b6a13eb3ebab2f560fdac00009c0f442cde775fe
+EnvironmentFile=/etc/knot/knot.env
+Volume=/etc/knot/config.toml:/etc/knot/config.toml:ro,Z
+Volume=/var/lib/knot:/data:Z
+Environment=KNOT_SCAN_PATH=/data/repos KNOT_SEALED_KEY_FILE=/data/secrets/sealed-keys KNOT_SSH_HOST_KEY_FILE=/data/ssh/host_key KNOT_MASTER_KEY_ENV=KNOT_MASTER_KEY
+Exec=--config /etc/knot/config.toml
+PublishPort=127.0.0.1:5555:5555
+PublishPort=2222:2222
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

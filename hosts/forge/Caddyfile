@@ -1,0 +1,20 @@
+{
+	admin off
+	auto_https disable_redirects
+	email me@babariviere.com
+}
+(knot_tls) {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+}
+knot.babariviere.com {
+	import knot_tls
+	reverse_proxy 127.0.0.1:5555
+}
+spindle.babariviere.com {
+	import knot_tls
+	reverse_proxy 127.0.0.1:6555
+}

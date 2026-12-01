@@ -100,6 +100,10 @@ build $target_image=image_name $tag=default_tag:
         --tag "${target_image}:${tag}" \
         .
 
+# Build the forge candidate without changing the home target.
+build-forge:
+    podman build --build-arg FLEET_ROLE=forge -t localhost/forge-os:candidate .
+
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
 #              If the image is found, it loads it into rootful podman. If the image is not found, it pulls it from the repository.

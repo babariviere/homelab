@@ -16,7 +16,7 @@ ContainerName=suwayomi-flaresolverr
 # Most French scantrad sites sit behind Cloudflare, and Suwayomi's own bypass
 # (a CEF WebView) is not usable in the headless server image: it answers every
 # chapter list with "Cloudflare bypass currently disabled", which reaches
-# BookOrbit as a failed grab. FlareSolverr solves plain Cloudflare fine. It is
+# the client as a failed grab. FlareSolverr solves plain Cloudflare fine. It is
 # not what Anna's Archive needs, which is DDoS-Guard and a different problem
 # (see curator's CURATOR_BYPASS_BACKEND).
 Environment=LOG_LEVEL=info

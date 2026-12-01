@@ -1,0 +1,14 @@
+[Unit]
+Description=Send selected application state to peer
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+CacheDirectory=fleet-restic
+Environment=RESTIC_CACHE_DIR=/var/cache/fleet-restic
+UMask=0077
+EnvironmentFile=/etc/fleet-backup/client.env
+ExecStart=/usr/libexec/fleet/backup
+Nice=10
+IOSchedulingClass=idle

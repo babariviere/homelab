@@ -1,0 +1,7 @@
+[Unit]
+Description=Block spindle VM connections to forge, LAN and tailnet
+Before=spindle-vm.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/forge/spindle-isolation.nft

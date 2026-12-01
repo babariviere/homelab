@@ -1,0 +1,17 @@
+# Adapted from tangled.org/knot-docker at 0d919406470afc777734209e3188f40506e635e4.
+FROM docker.io/library/rust:1.99-slim-trixie AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates git build-essential cmake perl pkg-config clang mold
+WORKDIR /src
+ENV RUSTFLAGS="-C linker=clang -C link-arg=-fuse-ld=mold"
+RUN git clone --depth 1 -b v1.20.1 https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is . && \
+    test "$(git rev-parse HEAD)" = af4f4d69adfc252b6a06cf3394e37ddf6eb4a4e2
+RUN cargo build --locked --release --package knot-server -j 3 && strip target/release/knot-server
+
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git curl && \
+    rm -rf /var/lib/apt/lists/* && groupadd -g 1000 knot && \
+    useradd -u 1000 -g knot -d /data knot
+COPY --from=build /src/target/release/knot-server /usr/bin/knot-server
+USER knot
+ENTRYPOINT ["/usr/bin/knot-server"]

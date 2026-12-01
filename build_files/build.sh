@@ -19,7 +19,7 @@ set -ouex pipefail
 # Disable COPRs so they don't end up enabled on the final image:
 # dnf5 -y copr disable ublue-os/staging
 
-dnf5 install -y htop tuned incus
+dnf5 install -y incus
 
 echo "containers:2147483647:2147483648" > /etc/subuid
 echo "containers:2147483647:2147483648" > /etc/subgid
@@ -32,8 +32,6 @@ systemctl enable podman.socket
 systemctl enable podman-auto-update.timer
 systemctl enable bootc-fetch-apply-updates.timer
 systemctl enable cockpit.service
-systemctl enable tailscaled.service
-systemctl enable tuned.service
 systemctl enable incus.service
 
 # Performance Co-Pilot: pcp-zeroconf ships in the base image and auto-enables
@@ -62,6 +60,5 @@ install -Dm0600 /ctx/system-connections/thread-vlan1.nmconnection \
 install -Dm0644 /ctx/firewalld/zones/public.xml /etc/firewalld/zones/public.xml
 install -Dm0644 /ctx/firewalld/zones/FedoraServer.xml /etc/firewalld/zones/FedoraServer.xml
 
-# Shared Book Dock folder for Shelfmark -> BookOrbit handoff. Created at boot with
-# owner 1000:1000 so the idmapped volume mounts resolve to container-root.
+# Create Shelfmark's download directory at boot.
 install -Dm0644 /ctx/tmpfiles/book-dock.conf /usr/lib/tmpfiles.d/book-dock.conf
