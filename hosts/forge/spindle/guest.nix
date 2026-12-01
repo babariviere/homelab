@@ -17,6 +17,7 @@ in {
       backend = "disk";
       maxBytes = 10000000000; # 10 GB shared across workflow caches
     };
+    pipelines.nixCache.readUrls = [ "https://cache.nixos.org" ];
     pipelines.nixCache.attic = {
       url = atticURL;
       keyPath = atticKey;
