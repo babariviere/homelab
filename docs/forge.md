@@ -90,3 +90,15 @@ required). Verify both health endpoints with public DNS. Select the spindle in
 repository pipeline settings and run a test workflow. Before adding users, test
 restoring the guest signing key and database from a consistent guest backup.
 Use the existing account PDS; no PDS migration is part of this deployment.
+
+### CI caches
+The spindle VM stores workflow archives and Nix builds separately. Attic
+listens on guest loopback only. Spindle issues credentials scoped to each
+repository; workflow VMs use its cache proxy. The RSA key stays on the
+guest disk. Keep that disk when replacing the VM generation.
+
+For NixOS activation, check the app workflow log: a cold build says
+`building NixOS config from user config`. After a successful upload,
+the next matching run should say `realizing cached NixOS config`.
+The Attic limit counts uncompressed NARs, not filesystem usage. Leave
+space for SQLite, uploads in progress, and workflow archives.
