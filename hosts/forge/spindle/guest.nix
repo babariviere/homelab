@@ -9,6 +9,10 @@
     keyPath = "/var/lib/secrets/spindle-key.pem";
     contact.email = "me@babariviere.com";
     artifactStores.s3.bucket = "";
+    cache = {
+      backend = "disk";
+      maxBytes = 10000000000; # 10 GB shared across workflow caches
+    };
   };
   systemd.tmpfiles.rules = [
     "L+ /var/lib/spindle/images/nixos - - - - ${inputs.tangled.packages.x86_64-linux.spindle-nixos-image}"
