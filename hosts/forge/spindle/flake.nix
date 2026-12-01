@@ -26,7 +26,7 @@
           '';
           virtualisation.vmVariant.virtualisation = {
             graphics = false;
-            memorySize = 6144;
+            memorySize = 10240;
             cores = 4;
             diskSize = 24576;
             forwardPorts = [{ from = "host"; host.port = 6555; guest.port = 6555; }];
