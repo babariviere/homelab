@@ -1,0 +1,14 @@
+[Unit]
+Description=TLS ingress for forge
+After=network-online.target
+[Container]
+Image=docker.io/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+Network=host
+Volume=/etc/forge/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+Volume=/var/lib/forge-caddy:/data:Z
+NoNewPrivileges=true
+[Service]
+Restart=on-failure
+StateDirectory=forge-caddy
+[Install]
+WantedBy=multi-user.target

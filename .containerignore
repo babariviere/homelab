@@ -1,0 +1,13 @@
+**
+!Containerfile
+!common
+!common/**
+!hosts
+!hosts/forge
+!hosts/forge/Caddyfile
+!hosts/forge/quadlets
+!hosts/forge/quadlets/**
+!quadlets
+!quadlets/**
+!build_files
+!build_files/**

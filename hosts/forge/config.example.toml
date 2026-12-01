@@ -1,0 +1,17 @@
+[server]
+hostname = "knot.babariviere.com"
+admins = ["did:plc:pa6hwniwfxtdh6ryrrq26kkl"]
+listen_addr = "[::]:5555"
+ssh_host_key_file = "/data/ssh/host_key"
+
+[repo]
+scan_path = "/data/repos"
+[secrets]
+sealed_key_file = "/data/secrets/sealed-keys"
+master_key_env = "KNOT_MASTER_KEY"
+[atproto]
+plc_directory = "https://plc.directory"
+[lfs]
+store_path = "/data/lfs"
+[contact]
+email = "me@babariviere.com"

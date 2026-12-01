@@ -24,7 +24,7 @@ Volume=%S/suwayomi/data:/home/suwayomi/.local/share/Tachidesk:U,Z
 #   server.flareSolverrUrl = "http://localhost:8191"
 #
 # Without it, every Cloudflare-fronted source answers chapter lists with
-# "Cloudflare bypass currently disabled", which reaches BookOrbit as a failed
+# "Cloudflare bypass currently disabled", which reaches the client as a failed
 # grab.
 
 # No auth. Suwayomi is reachable only from the suwayomi network (libook) and

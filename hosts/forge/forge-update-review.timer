@@ -1,0 +1,8 @@
+[Unit]
+Description=Weekly check for forge updates (no automatic deployment)
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+[Install]
+WantedBy=timers.target

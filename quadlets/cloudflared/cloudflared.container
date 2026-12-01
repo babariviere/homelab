@@ -1,7 +1,7 @@
 [Unit]
-Description=Cloudflare Tunnel (public entrypoint for books.babariviere.com)
-After=caddy.service
-Wants=caddy.service
+Description=Cloudflare Tunnel (public entrypoint for libook.club)
+After=libook.service
+Wants=libook.service
 
 [Service]
 Restart=on-failure

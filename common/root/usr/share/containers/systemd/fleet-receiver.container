@@ -1,0 +1,23 @@
+[Unit]
+Description=Append-only encrypted backup receiver
+After=tailscaled.service
+Wants=tailscaled.service
+ConditionPathExists=/etc/fleet-backup/receiver.env
+ConditionPathExists=/etc/fleet-backup/htpasswd
+
+[Container]
+Image=docker.io/restic/rest-server:0.15.0@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+Network=host
+EnvironmentFile=/etc/fleet-backup/receiver.env
+Environment=PASSWORD_FILE=/auth
+Volume=/etc/fleet-backup/htpasswd:/auth:ro,Z
+Volume=/etc/fleet-backup/tls:/tls:ro,Z
+Volume=/var/lib/fleet-incoming:/data:Z
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+RestartSec=15s
+
+[Install]
+WantedBy=multi-user.target

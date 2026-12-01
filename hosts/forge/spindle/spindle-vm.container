@@ -1,0 +1,25 @@
+[Unit]
+Description=Isolated Tangled spindle VM
+Requires=spindle-isolation.service
+After=spindle-isolation.service network-online.target
+ConditionPathExists=/var/lib/spindle-vm/deployed
+[Container]
+Image=docker.io/nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
+ContainerName=spindle-vm
+Network=spindle-vm.network
+DNS=1.1.1.1
+PublishPort=127.0.0.1:6555:6555
+AddDevice=/dev/kvm
+SecurityLabelType=container_kvm_t
+NoNewPrivileges=true
+DropCapability=all
+Volume=forge-spindle-nix:/nix:ro
+Volume=/var/lib/spindle-vm:/state:Z
+WorkingDir=/state
+Environment=NIX_DISK_IMAGE=/state/spindle.qcow2
+Exec=/state/vm/bin/run-spindle-vm
+[Service]
+Restart=on-failure
+TimeoutStopSec=150
+[Install]
+WantedBy=multi-user.target

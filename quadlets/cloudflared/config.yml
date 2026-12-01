@@ -1,11 +1,11 @@
 # Cloudflare Tunnel config for home-os.
-# Only books.babariviere.com and libook.club are exposed.
+# Only libook.club is exposed.
 # Everything else 404s here, including the retired curator.babariviere.com.
 #
 # One-time setup on the host (creates the tunnel + credentials + DNS record):
 #   cloudflared tunnel login
 #   cloudflared tunnel create home-os
-#   cloudflared tunnel route dns home-os books.babariviere.com
+#   cloudflared tunnel route dns home-os libook.club
 #   podman secret create cloudflared-creds ~/.cloudflared/<TUNNEL_UUID>.json
 # Then put the tunnel UUID below.
 tunnel: 07981e73-faee-4331-a7e8-ce3641b7a0b6
@@ -13,11 +13,6 @@ credentials-file: /etc/cloudflared/creds.json
 
 # No inbound ports; cloudflared dials out to the Cloudflare edge.
 ingress:
-  # Forward to Caddy's books-only listener (see quadlets/caddy/Caddyfile :8080).
-  # Plaintext is fine: TLS is terminated at the Cloudflare edge and this hop
-  # stays inside the caddy podman network.
-  - hostname: books.babariviere.com
-    service: http://caddy:8080
   # libook, the shared library. Served by libook itself (it sets its own
   # headers and rate limit), straight over the caddy network: Caddy's wildcard
   # certificate is for babariviere.com, and the tunnel needs no TLS inside.

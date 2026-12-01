@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# Read-only. A difference needs operator review, not an unattended switch.
+set -euo pipefail
+compare() {
+    if [[ $2 = "$3" ]]; then printf '%s: current\n' "$1"
+    else printf '%s: review update: %s -> %s\n' "$1" "$2" "$3"; fi
+}
+os=$(bootc status --json | jq -er .status.booted.image.imageDigest)
+candidate=$(skopeo inspect --format '{{.Digest}}' docker://ghcr.io/babariviere/forge-os:candidate)
+compare forge-os "$os" "$candidate"
+
+knot=$(podman inspect systemd-knot --format '{{.ImageName}}')
+manifest=$(skopeo inspect --raw docker://atcr.io/tangled.org/knot:2)
+remote=$(jq -er '.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest' <<<"$manifest")
+compare knot "${knot##*@}" "$remote"
+
+locked=$(jq -er '.nodes[.nodes[.root].inputs.tangled].locked.rev' /var/lib/forge-build/spindle/flake.lock)
+refs=$(git ls-remote --tags --sort=-v:refname https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is)
+tag=$(awk '$2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {print $2; exit}' <<<"$refs")
+test -n "$tag"
+rev=$(awk -v t="$tag" '$2==t {base=$1} $2==t"^{}" {peeled=$1} END {print peeled ? peeled : base}' <<<"$refs")
+compare "spindle source (${tag##*/})" "$locked" "$rev"

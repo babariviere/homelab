@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Disposable local drill. No production hosts or credentials.
+set -euo pipefail
+umask 077
+dir=$(mktemp -d)
+image=$(sed -n 's/^Image=//p' common/root/usr/share/containers/systemd/fleet-receiver.container)
+id=
+trap 'if [[ -n $id ]]; then podman stop "$id" >/dev/null; fi; rm -rf "$dir"' EXIT
+cd "$dir"
+for role in home forge; do
+    openssl rand -hex 24 > "$role.pass"
+    podman run --rm -i --entrypoint htpasswd "$image" -niB "$role" < "$role.pass" >> users.bcrypt
+done
+id=$(podman run -d --rm -p 127.0.0.1::8000 -v "$dir/users.bcrypt:/auth:ro,Z" \
+    -e PASSWORD_FILE=/auth -e 'OPTIONS=--append-only --private-repos' "$image")
+port=$(podman port "$id" 8000/tcp)
+for role in home forge; do
+    export RESTIC_REST_USERNAME="$role"
+    RESTIC_REST_PASSWORD=$(<"$role.pass")
+    RESTIC_PASSWORD=$(openssl rand -hex 32)
+    export RESTIC_REST_PASSWORD RESTIC_PASSWORD
+    export RESTIC_REPOSITORY="rest:http://$port/$role/"
+    restic init >/dev/null
+    echo "$role recovery fixture" > fixture
+    restic backup fixture >/dev/null
+    restic check >/dev/null
+    restic restore latest --target "$role-restore" >/dev/null
+    cmp fixture "$role-restore/fixture"
+    snapshot=$(restic snapshots --json | jq -r '.[0].id')
+    if restic forget "$snapshot" >/dev/null 2>&1; then
+        echo 'append-only receiver permitted deletion' >&2
+        exit 1
+    fi
+    echo "$role: restored, deletion denied"
+done

@@ -19,11 +19,6 @@
 		reverse_proxy host.containers.internal:8123
 	}
 
-	@bookorbit host books.babariviere.com
-	handle @bookorbit {
-		reverse_proxy bookorbit:3000
-	}
-
 	@shelfmark host shelfmark.babariviere.com
 	handle @shelfmark {
 		reverse_proxy shelfmark:8084
@@ -36,22 +31,6 @@
 		reverse_proxy suwayomi:4567
 	}
 
-}
-
-# Books-only listener used ONLY by the Cloudflare Tunnel (cloudflared).
-# Not published to the host (no PublishPort), so it is reachable only from
-# inside the caddy network. cloudflared forwards books.babariviere.com here.
-# Serving a single vhost means the tunnel can never reach any other site,
-# even if a request with a different Host somehow arrived.
-:8080 {
-	@books host books.babariviere.com
-	handle @books {
-		reverse_proxy bookorbit:3000
-	}
-
-	handle {
-		respond 404
-	}
 }
 
 # http://cockpit.ducky.home {
