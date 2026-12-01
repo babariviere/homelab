@@ -19,11 +19,6 @@
 		reverse_proxy host.containers.internal:8123
 	}
 
-	@shelfmark host shelfmark.babariviere.com
-	handle @shelfmark {
-		reverse_proxy shelfmark:8084
-	}
-
 	# Suwayomi ships no sources: the extension catalog is installed through this
 	# UI, which is the only reason it is proxied at all.
 	@suwayomi host suwayomi.babariviere.com

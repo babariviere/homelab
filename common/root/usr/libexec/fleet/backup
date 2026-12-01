@@ -6,7 +6,7 @@ root=$(findmnt -n -o FSROOT /sysroot)
 var=$(findmnt -n -o FSROOT /var)
 [[ $(findmnt -n -o FSTYPE /var) = btrfs && $root = /root && $var = "$root/ostree/deploy/default/var" ]]
 case "${FLEET_ROLE:?}" in
-  home) paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi lib/shelfmark srv/book-dock) ;;
+  home) paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi) ;;
   forge) paths=(lib/knot lib/spindle-vm) ;;
   *) exit 2 ;;
 esac
@@ -27,6 +27,12 @@ if [[ -d $snap ]]; then btrfs subvolume delete "$snap"; fi
 btrfs subvolume snapshot -r /sysroot "$snap"
 trap 'cd /; btrfs subvolume delete "$snap"' EXIT
 cd "$snap/${var#"$root"/}"
+# Keep archived Shelfmark data when present, without requiring it on new hosts.
+if [[ $FLEET_ROLE = home ]]; then
+    for p in lib/shelfmark srv/book-dock; do
+        if [[ -d $p ]]; then paths+=("$p"); fi
+    done
+fi
 for p in "${paths[@]}"; do [[ -d $p ]] || { echo "Missing backup source: $p" >&2; exit 1; }; done
 if [[ $FLEET_ROLE = forge ]]; then test -s lib/spindle-vm/spindle.qcow2; fi
 restic backup --host "$FLEET_ROLE" --tag fleet "${paths[@]}"

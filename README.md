@@ -52,7 +52,6 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
 | [SilverBullet](https://silverbullet.md/) | Markdown note-taking / wiki |
 | [libook](https://github.com/babariviere/libook) | Shared library for friends at `libook.club` (Kobo sync, KOReader, Hardcover), behind the tunnel |
-| [Shelfmark](https://github.com/calibrain/shelfmark) | Ebook search & request tool (downloads to `/var/srv/book-dock`) |
 | [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) | Manga source for libook's embedded curator (Tachiyomi extensions, including the French scantrad ones) |
 | [Home Assistant](https://www.home-assistant.io/) | Home automation hub (also the Apple HomeKit bridge) |
 | [Matter Server](https://github.com/matter-js/matterjs-server) | Matter controller for Home Assistant |

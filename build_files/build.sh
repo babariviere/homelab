@@ -59,6 +59,3 @@ install -Dm0600 /ctx/system-connections/thread-vlan1.nmconnection \
 # NetworkManager. See README for details.
 install -Dm0644 /ctx/firewalld/zones/public.xml /etc/firewalld/zones/public.xml
 install -Dm0644 /ctx/firewalld/zones/FedoraServer.xml /etc/firewalld/zones/FedoraServer.xml
-
-# Create Shelfmark's download directory at boot.
-install -Dm0644 /ctx/tmpfiles/book-dock.conf /usr/lib/tmpfiles.d/book-dock.conf
