@@ -1,5 +1,4 @@
 [Network]
 NetworkName=spindle-vm
 InterfaceName=spindlevm0
-Subnet=10.213.65.0/28
 DisableDNS=true

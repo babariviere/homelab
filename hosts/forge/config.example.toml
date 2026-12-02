@@ -1,6 +1,6 @@
 [server]
-hostname = "knot.babariviere.com"
-admins = ["did:plc:pa6hwniwfxtdh6ryrrq26kkl"]
+hostname = "knot.example.invalid"
+admins = ["did:example:operator"]
 listen_addr = "[::]:5555"
 ssh_host_key_file = "/data/ssh/host_key"
 
@@ -14,4 +14,4 @@ plc_directory = "https://plc.directory"
 [lfs]
 store_path = "/data/lfs"
 [contact]
-email = "me@babariviere.com"
+email = "admin@example.invalid"

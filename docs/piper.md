@@ -1,32 +1,94 @@
-# Spotify to teal.fm on ducky
+# Piper: Spotify to teal.fm
+
+## Before upgrading an existing home host
+
+Before starting the new unit, migrate the **existing** values to the
+host's rootful Podman store. Do not generate a new signing key. Keep a
+protected backup for rollback. Use a trusted terminal and paste the raw
+values at the hidden prompts (not the variable names or shell quotes):
+
+```bash
+sudo -v
+(
+  set -e
+  set +x
+  for name in piper-atproto-signing-key piper-spotify-client-secret; do
+    read -rsp "Value for $name: " value; printf '\n'
+    test -n "$value"
+    printf '%s' "$value" | sudo podman secret create "$name" -
+  done
+)
+```
+
+Use `ATPROTO_CLIENT_SECRET_KEY` for the first prompt and
+`SPOTIFY_CLIENT_SECRET` for the second. After both secrets exist, remove
+only those two assignments from `/etc/piper/credentials.env`. Keep
+`SPOTIFY_CLIENT_ID` and `ATPROTO_CLIENT_SECRET_KEY_ID` unchanged,
+root-owned and mode 0600. Recreate the container with the new unit to
+pick up the secrets. For rollback to the old unit, restore the protected
+env file as well.
+
+Create `/etc/piper/site.env` from the six site-specific settings in the
+previous Piper Quadlet. Use bare `KEY=value` lines, without the Quadlet's
+`Environment=` prefix. Example (replace the hostname and DID):
+
+```dotenv
+SERVER_ROOT_URL=https://piper.example.org
+CALLBACK_SPOTIFY=https://piper.example.org/callback/spotify
+ATPROTO_CLIENT_ID=https://piper.example.org/oauth-client-metadata.json
+ATPROTO_METADATA_URL=https://piper.example.org/oauth-client-metadata.json
+ATPROTO_CALLBACK_URL=https://piper.example.org/callback/atproto
+ALLOWED_DIDS=did:plc:YOUR_ACCOUNT_DID
+```
+
+Set a nonempty allowlist before starting Piper. The service requires both
+files. Keep the existing signing key, key ID and `piper-data` volume.
+
+### Related home services
+
+Before switching images, copy the active files from the **old** image's
+`/usr/share/containers/systemd/` tree to these persistent host paths.
+Create parent directories as needed; keep the files readable by their
+containers. Do not copy deployment values back into the repository.
+
+| Old relative path | New absolute path |
+| --- | --- |
+| `caddy/Caddyfile` | `/etc/caddy/Caddyfile` |
+| `cloudflared/config.yml` | `/etc/cloudflared/config.yml` |
+| `libook/config.toml` | `/etc/libook/config.toml` |
+
+For new installations, adapt the corresponding `quadlets/**/*.example`
+files. Keep tunnel credentials in the existing Podman secret. Limit tunnel
+ingress to the intended hostnames and keep its final 404 rule.
+
+New Podman networks use automatic address allocation. To preserve old
+address assignments, copy the old `Subnet=` and `Gateway=` settings under
+`[Network]` in `/etc/containers/systemd/NAME.network.d/site.conf` for each
+of caddy, libook, paperless and suwayomi. Existing networks need not be
+deleted. Keep libook's trusted proxies restricted to its actual ingress
+proxy or the existing dedicated ingress subnet. Do not substitute all
+private ranges. Leave the example's empty list until the proxy is known.
+
+## First-time Piper setup
 
 1. Create a Web API app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard)
-   with your Premium account. Set its redirect URI to exactly
-   `https://piper.babariviere.com/callback/spotify`. Save the client ID and secret.
-2. On a trusted machine, run `goat key generate -t P-256` with the
-   [AT Protocol CLI](https://github.com/bluesky-social/indigo/tree/main/cmd/goat).
-   Keep the **Secret Key (Multibase Syntax)** for Piper's OAuth client.
-3. On ducky, create a private directory with `sudo install -d -m 0700 /etc/piper`.
-   Use `sudoedit /etc/piper/credentials.env` and set these four lines.
-   Replace every placeholder, then run `sudo chmod 0600 /etc/piper/credentials.env`.
-   Keep the key and its ID stable. Do not commit this file.
-
-   ```dotenv
-   SPOTIFY_CLIENT_ID=<Spotify client ID>
-   SPOTIFY_CLIENT_SECRET=<Spotify client secret>
-   ATPROTO_CLIENT_SECRET_KEY=<multibase secret key>
-   ATPROTO_CLIENT_SECRET_KEY_ID=<unique persistent ID, e.g. current Unix timestamp>
-   ```
-
-4. Deploy the home image containing this change. If it already booted before
-   credentials existed, run `sudo systemctl start piper.service`.
-   On the machine authorized to manage the existing Cloudflare tunnel, run
-   `cloudflared tunnel route dns home-os piper.babariviere.com`.
-   No inbound port or forge change is needed.
-5. Check that `https://piper.babariviere.com/oauth-client-metadata.json`
-   returns JSON from outside your LAN. Open the site, sign in as
-   `babariviere.com` (the only allowed DID), then link Spotify. Play a full
-   track and check teal.fm for the published play. Listening history is public.
+   using a Premium account. Set its redirect URI to the exact
+   `CALLBACK_SPOTIFY` value.
+2. On the host, create a private directory (`sudo install -d -m 0700 /etc/piper`)
+   and the site file above. Run `sudo scripts/piper-spotify-credentials --on-host`
+   there, or run the wizard from a workstation with `PIPER_SSH` set to the
+   intended SSH destination. It saves the ID in `credentials.env` and the secret in rootful Podman.
+3. Generate a P-256 key on a trusted machine with
+   [goat](https://github.com/bluesky-social/indigo/tree/main/cmd/goat)
+   (`goat key generate -t P-256`). Store the Secret Key in Multibase Syntax as
+   `piper-atproto-signing-key` using the hidden-input procedure above
+   with only that name in the loop. Add a stable key identifier as
+   `ATPROTO_CLIENT_SECRET_KEY_ID=value` in `/etc/piper/credentials.env`. Keep the file root-owned, mode 0600.
+4. Configure the public hostname in your tunnel and route its DNS record
+   to that tunnel. After deployment, start `piper.service` if needed.
+   From outside your LAN, check that the metadata URL returns JSON.
+   Sign in with an allowed account, link Spotify and play a full track.
+   Listening history published to teal.fm is public.
 
 Piper stores SQLite state and sessions in the rootful Podman volume
 `piper-data`. Treat backups as secrets. For startup failures, check

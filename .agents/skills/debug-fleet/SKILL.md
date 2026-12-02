@@ -5,7 +5,7 @@ description: Diagnose homelab bootc deployment, image publishing and signing, Qu
 
 # Debug the fleet
 
-Select the host from the [README](../../../README.md). Confirm `hostname` over SSH with `BatchMode=yes` and `StrictHostKeyChecking=yes`. Start read-only. Report the failed layer before proposing a restart, switch, promotion, or prune.
+Select the role from the [README](../../../README.md) and its SSH target from the operator inventory. Confirm `hostname` over SSH with `BatchMode=yes` and `StrictHostKeyChecking=yes`. Start read-only. Report the failed layer before proposing a restart, switch, promotion, or prune.
 
 ## “Did the update work?”
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run on forge after building the flake as /work/vm inside forge-spindle-nix.
 set -euo pipefail
-[[ $(hostname) = forge ]]
+[[ -f /usr/share/containers/systemd/forge-caddy.container ]]
 cd /var/lib/forge-build/spindle
 vm=$(readlink vm)
 [[ $vm = /nix/store/*-nixos-vm ]]

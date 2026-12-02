@@ -1,9 +1,9 @@
-# libook on home-os. Secrets come from podman secrets as LIBOOK_* variables.
+# libook example. Secrets come from podman secrets as LIBOOK_* variables.
 # See config.example.toml in the libook repository for every key.
 
 [app]
 name = "libook"
-base_url = "https://libook.club"
+base_url = "https://library.example.org"
 listen = "0.0.0.0:8080"
 public = true
 frontend_path = "/app/web/dist"
@@ -23,7 +23,7 @@ zlib_enabled = false
 prewarm = false
 
 [kobo]
-sync_base_url = "https://libook.club/kobo"
+sync_base_url = "https://library.example.org/kobo"
 allow_insecure_endpoint = false
 kepubify_path = "/usr/local/bin/kepubify"
 
@@ -37,4 +37,4 @@ enabled = true
 requests_per_minute = 240
 # cloudflared reaches libook over the caddy network; Cloudflare's edge puts the
 # visitor's address last in X-Forwarded-For.
-trusted_proxies = ["10.50.0.0/24"]
+trusted_proxies = []

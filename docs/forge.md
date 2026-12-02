@@ -1,6 +1,6 @@
 # Forge cutover
 The root Containerfile defaults to home for compatibility. `just build-forge`
-selects the forge stage. Neither role uses the private flood tree. CI publishes
+selects the forge stage. Neither role uses the previous host’s private tree. CI publishes
 signed `:candidate` images, not `:latest`, until promotion. During this window
 home still tracks its existing production tag; **it won't get new OS builds on
 that tag**. After checking the home candidate in a VM, promote its verified
@@ -10,18 +10,18 @@ into the build context.
 
 ## Host replacement
 1. Keep a working console or recovery medium. Record the current image digest
-   and SSH host fingerprint. Check DNS/DHCP for the proposed name `forge`.
-   Confirm from `bootc status` that the target is flood, not home.
+   and SSH host fingerprint.
+   Confirm from `bootc status` that the target is the host being replaced, not home.
 2. Verify the forge candidate using the trusted `cosign.pub`:
    `cosign verify --key cosign.pub ghcr.io/babariviere/forge-os@sha256:<digest>`.
-   Confirm the same digest is readable from the target. Stop flood workloads and
+   Confirm the same digest is readable from the target. Stop its workloads and
    the old update timers. Stage the **verified digest** with
    `bootc switch ghcr.io/babariviere/forge-os@sha256:<digest>`. Check the
    staged deployment, reboot, reconnect, and confirm the booted digest.
    A digest is intentionally pinned; future updates require another verified switch.
-3. On the *booted forge*, run `hostnamectl set-hostname forge`. Check LAN DNS,
+3. After booting the forge image, check LAN DNS,
    Tailscale, SSH, enabled local units, `podman ps -a`, volumes, secrets, and
-   mounts. Remove only verified flood service data and credentials. A switch
+   mounts. Remove only verified old service data and credentials. A switch
    preserves /var and local configuration. Do not remove SSH host keys, network
    state, /var/lib/containers wholesale, or peer backups. Test rollback **before**
    deleting anything you might need. OS rollback cannot recover application data.
@@ -31,7 +31,8 @@ into the build context.
 ## Knot
 Pick the permanent public hostname and the account DID. On forge install
 `hosts/forge/config.example.toml` as `/etc/knot/config.toml` (0644). Set
-hostname, admins, and contact. As root, generate a fresh master key **only on
+hostname, admins, and contact. Replace the example hostnames and contact in
+`/etc/forge/Caddyfile` before starting forge-caddy. As root, generate a fresh master key **only on
 first setup** (do not overwrite one on a restore):
 
 ```bash
@@ -63,7 +64,7 @@ git push knot main:main    # or: jj git push --remote knot --bookmark main
 
 For a GitHub source use the [importer](https://tangled.org/repo/migrate) and
 select the saved knot. It copies branches/tags/history, not issues, PRs,
-secrets or workflows configured in the forge UI. Never import private flood
+secrets or workflows configured in the forge UI. Never import private host
 history into the public repo. Compare branch/tag hashes with `git ls-remote`,
 verify LFS files in a clean clone, and keep the original remote until verified.
 [Tangled](https://tangled.org/docs/guides/repositories/) does not support a
@@ -73,6 +74,9 @@ repo-identity-preserving move between knots. A new copy has a new DID.
 The pinned flake in `hosts/forge/spindle/` builds a **separate NixOS VM**.
 The signing key is generated in the guest on first boot. Do not copy it into
 the flake. Keep admission closed. Allow up to two concurrent jobs.
+
+Set the spindle hostname, owner DID, and contact email in your deployment copy
+of `guest.nix` before building. Use the same spindle hostname in Caddy.
 
 Copy the flake files to `/var/lib/forge-build/spindle` on forge. In a Nix
 build container, mount that directory at /work and the dedicated Podman
@@ -102,3 +106,7 @@ For NixOS activation, check the app workflow log: a cold build says
 the next matching run should say `realizing cached NixOS config`.
 The Attic limit counts uncompressed NARs, not filesystem usage. Leave
 space for SQLite, uploads in progress, and workflow archives.
+
+The spindle bridge uses automatic address allocation for new installations.
+To preserve an existing subnet on rebuild, keep its `Subnet=` in a host-local
+Quadlet network drop-in. Leave the bridge interface and isolation rules intact.

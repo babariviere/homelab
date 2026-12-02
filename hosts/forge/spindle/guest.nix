@@ -20,10 +20,10 @@ in {
   imports = [ inputs.tangled.nixosModules.spindle ];
   services.tangled.spindle = {
     enable = true;
-    server.hostname = "spindle.babariviere.com";
-    server.owner = "did:plc:pa6hwniwfxtdh6ryrrq26kkl";
+    server.hostname = "spindle.example.invalid";
+    server.owner = "did:example:operator";
     keyPath = "/var/lib/secrets/spindle-key.pem";
-    contact.email = "me@babariviere.com";
+    contact.email = "admin@example.invalid";
     artifactStores.s3.bucket = "";
     cache = {
       backend = "disk";

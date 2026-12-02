@@ -1,5 +1,6 @@
 [Unit]
-Description=Cloudflare Tunnel (public entrypoint for libook.club)
+ConditionPathExists=/etc/cloudflared/config.yml
+Description=Cloudflare Tunnel (public entrypoint)
 After=libook.service
 Wants=libook.service
 
@@ -16,7 +17,7 @@ AutoUpdate=registry
 # Named tunnel run using the config + credentials below. Outbound only.
 Exec=tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
 
-Volume=./config.yml:/etc/cloudflared/config.yml:ro
+Volume=/etc/cloudflared/config.yml:/etc/cloudflared/config.yml:ro,Z
 # Tunnel credentials JSON produced by 'cloudflared tunnel create', stored as a
 # podman secret and mounted as a file.
 Secret=cloudflared-creds,type=mount,target=/etc/cloudflared/creds.json

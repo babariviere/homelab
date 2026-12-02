@@ -1,7 +1,7 @@
 {
 	admin off
 	auto_https disable_redirects
-	email me@babariviere.com
+	email admin@example.invalid
 }
 (knot_tls) {
 	tls {
@@ -10,11 +10,11 @@
 		}
 	}
 }
-knot.babariviere.com {
+knot.example.invalid {
 	import knot_tls
 	reverse_proxy 127.0.0.1:5555
 }
-spindle.babariviere.com {
+spindle.example.invalid {
 	import knot_tls
 	reverse_proxy 127.0.0.1:6555
 }

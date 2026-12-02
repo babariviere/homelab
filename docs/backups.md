@@ -1,7 +1,7 @@
 # Peer backups
 
 Each host writes encrypted restic snapshots to a separate, append-only
-repository on the other host. Do not initialize home’s repository on flood.
+repository on the other host. Do not initialize home’s repository on the host being replaced.
 Wait until forge has booted and its old data has been removed.
 
 ## Receiver (repeat on each host)

@@ -1,23 +1,21 @@
 [Unit]
 Description=Piper Spotify scrobbler
 ConditionPathExists=/etc/piper/credentials.env
+ConditionPathExists=/etc/piper/site.env
 
 [Container]
 Image=ghcr.io/teal-fm/piper:0.2.3
 ContainerName=piper
 Network=caddy.network
 Volume=piper-data:/db
+EnvironmentFile=/etc/piper/site.env
 EnvironmentFile=/etc/piper/credentials.env
+Secret=piper-spotify-client-secret,type=env,target=SPOTIFY_CLIENT_SECRET
+Secret=piper-atproto-signing-key,type=env,target=ATPROTO_CLIENT_SECRET_KEY
 Environment=SERVER_HOST=0.0.0.0 SERVER_PORT=8080 DB_PATH=/db/piper.db TRACKER_INTERVAL=30
 Environment=ENABLE_SPOTIFY=true ENABLE_APPLEMUSIC=false ENABLE_LASTFM=false ENABLE_LISTENBRAINZ=false
-Environment=SERVER_ROOT_URL=https://piper.babariviere.com
-Environment=CALLBACK_SPOTIFY=https://piper.babariviere.com/callback/spotify
 Environment=SPOTIFY_AUTH_URL=https://accounts.spotify.com/authorize SPOTIFY_TOKEN_URL=https://accounts.spotify.com/api/token
 Environment="SPOTIFY_SCOPES=user-read-currently-playing user-read-email"
-Environment=ATPROTO_CLIENT_ID=https://piper.babariviere.com/oauth-client-metadata.json
-Environment=ATPROTO_METADATA_URL=https://piper.babariviere.com/oauth-client-metadata.json
-Environment=ATPROTO_CALLBACK_URL=https://piper.babariviere.com/callback/atproto
-Environment=ALLOWED_DIDS=did:plc:pa6hwniwfxtdh6ryrrq26kkl
 
 [Service]
 Restart=on-failure

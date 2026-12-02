@@ -22,6 +22,5 @@ addr-gen-mode=eui64
 ignore-auto-dns=true
 method=auto
 never-default=true
-route1=fda8:17d7:bdc4::/64,fe80::cd:4530:355d:40c
 
 [proxy]

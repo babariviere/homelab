@@ -1,0 +1,18 @@
+# Set the UUID of your named tunnel.
+tunnel: YOUR-TUNNEL-UUID
+credentials-file: /etc/cloudflared/creds.json
+
+# No inbound ports; cloudflared dials out to the Cloudflare edge.
+ingress:
+  # libook, the shared library. Served by libook itself (it sets its own
+  # headers and rate limit), straight over the caddy network: Caddy's wildcard
+  # certificate is for example.org, and the tunnel needs no TLS inside.
+  - hostname: library.example.org
+    service: http://libook:8080
+    originRequest:
+      # The Kobo sync and uploads can be slow on a bad line.
+      connectTimeout: 30s
+  - hostname: piper.example.org
+    service: http://piper:8080
+  # Refuse anything else.
+  - service: http_status:404

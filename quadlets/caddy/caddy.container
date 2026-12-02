@@ -1,4 +1,5 @@
 [Unit]
+ConditionPathExists=/etc/caddy/Caddyfile
 Description=Reverse proxy
 
 [Service]
@@ -32,6 +33,6 @@ PublishPort=443:443/udp
 Volume=caddy-config:/config:U
 Volume=caddy-data:/data:U
 
-Volume=./Caddyfile:/etc/caddy/Caddyfile
+Volume=/etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro,Z
 
 Secret=cloudflare-api-token,type=env,target=CF_API_TOKEN

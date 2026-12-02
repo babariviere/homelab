@@ -44,12 +44,16 @@ systemctl mask pmcd.service pmlogger.service pmie.service
 sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/bootc update --apply --quiet|' /usr/lib/systemd/system/bootc-fetch-apply-updates.service
 
 # Tagged VLAN leg for Matter-over-Thread.
-# ducky lives on the Servers VLAN (10) but the HomePods/Thread border routers are
-# on the Default VLAN (1). Matter-over-Thread needs the HA host on the same L2 as
-# a Thread border router, so this adds a VLAN-1 sub-interface (enp1s0.1) plus a
-# static route into the Thread mesh via a HomePod. See README for details.
+# The image supplies the VLAN, not the site-specific Thread mesh route.
+# Before upgrading or provisioning, manage a complete root-owned 0600 profile
+# under /etc/NetworkManager/system-connections/thread-vlan1.nmconnection.
+# Keep the UUID and set [ipv6] route1=<mesh-prefix>/<length>,<border-router>.
+# On bootc upgrades, mark the old image profile as locally changed (e.g.
+# add a comment) so the /etc merge preserves it rather than removing it.
+# The local profile overrides the image default. Without it, the VLAN still
+# comes up but the static route to the Thread devices is absent.
 install -Dm0600 /ctx/system-connections/thread-vlan1.nmconnection \
-  /etc/NetworkManager/system-connections/thread-vlan1.nmconnection
+  /usr/lib/NetworkManager/system-connections/thread-vlan1.nmconnection
 
 # Firewall: ship the firewalld zone definitions so the host firewall is
 # reproducible on reprovision. public = enp1s0 (Servers VLAN),

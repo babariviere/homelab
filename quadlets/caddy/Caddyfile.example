@@ -1,38 +1,34 @@
-*.babariviere.com {
+*.example.org {
 	tls {
 		dns cloudflare {env.CF_API_TOKEN}
 		resolvers 1.1.1.1
 	}
 
-	@paperless host paperless.babariviere.com
+	@paperless host paperless.example.org
 	handle @paperless {
 		reverse_proxy paperless:8000
 	}
 
-	@piper host piper.babariviere.com
+	@piper host piper.example.org
 	handle @piper {
 		reverse_proxy piper:8080
 	}
 
-	@notes host notes.babariviere.com
+	@notes host notes.example.org
 	handle @notes {
 		reverse_proxy silverbullet:3000
 	}
 
-	@homeassistant host home.babariviere.com
+	@homeassistant host home.example.org
 	handle @homeassistant {
 		reverse_proxy host.containers.internal:8123
 	}
 
 	# Suwayomi ships no sources: the extension catalog is installed through this
 	# UI, which is the only reason it is proxied at all.
-	@suwayomi host suwayomi.babariviere.com
+	@suwayomi host suwayomi.example.org
 	handle @suwayomi {
 		reverse_proxy suwayomi:4567
 	}
 
 }
-
-# http://cockpit.ducky.home {
-# 	reverse_proxy host.containers.internal:9090
-# }
