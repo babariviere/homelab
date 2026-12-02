@@ -52,6 +52,40 @@ upload sizes. A proxy on home cannot reach forge's loopback address. Check
 `/xrpc/_health` from outside the LAN, register in Tangled Settings → Knots and
 test an external Git push and clone. See [Run a knot](https://tangled.org/docs/self-hosting/knot/).
 
+### Preserve subscriber addresses behind Caddy
+
+By default, Knot allows eight event subscriptions per peer IP. If every
+connection appears to come from Caddy, new subscribers can get HTTP 503
+`Overloaded` even while Git and health checks work.
+
+On Forge, identify the proxy address Knot actually sees. While a subscriber
+is connected through Caddy, run as root:
+
+```bash
+pid=$(podman inspect --format '{{.State.Pid}}' systemd-knot)
+nsenter -t "$pid" -n ss -tn state established '( sport = :5555 )'
+```
+
+Check the **Peer Address** column. With Podman port forwarding, it can be
+the bridge gateway rather than loopback. In `/etc/knot/config.toml`, enable
+the commented `[xrpc]` settings from the example. Replace the example IP
+with that single peer address. Keep port 5555 bound to loopback and let
+Caddy set `X-Forwarded-For`. Do not trust the whole Podman subnet: other
+containers must not be able to supply a client's address.
+
+After restarting Knot, test from outside the LAN. Set `KNOT_HOST` to the
+public hostname. For a knot with repo history, this should print the type of
+the first replay frame within 10 seconds. An `#info` frame is normal when
+the requested cursor predates the replay buffer.
+
+```bash
+timeout 10s websocat -1 -u -b --no-close "wss://${KNOT_HOST:?}/xrpc/com.atproto.sync.subscribeRepos?cursor=0" - |
+  LC_ALL=C grep -aoE '#(account|identity|commit|sync|info)'
+```
+
+Replay checks the subscription path. To verify live indexing, compare the
+repo revision on the knot and index after the next push, without a recrawl.
+
 ## Repository cutover
 Keep GitHub as the build source during bring-up. Create the new reviewed infra
 repo on **your** knot, not the default one. For a local checkout, copy its SSH

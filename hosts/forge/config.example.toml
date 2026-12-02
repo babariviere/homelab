@@ -4,6 +4,12 @@ admins = ["did:example:operator"]
 listen_addr = "[::]:5555"
 ssh_host_key_file = "/data/ssh/host_key"
 
+# Behind Caddy, enable all three lines together. Replace the example IP with
+# the proxy peer address observed inside Knot (see docs/forge.md).
+#[xrpc]
+#trusted_proxy_header = "x-forwarded-for"
+#trusted_proxies = ["192.0.2.1"]
+
 [repo]
 scan_path = "/data/repos"
 [secrets]
