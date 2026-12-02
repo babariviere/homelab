@@ -1,6 +1,9 @@
 {
   inputs.tangled.url = "git+https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is?rev=af4f4d69adfc252b6a06cf3394e37ddf6eb4a4e2&shallow=1";
   inputs.nixpkgs.follows = "tangled/nixpkgs";
+  # Use the archive because Nix's Git fetcher cannot clone this SHA-256 repo.
+  inputs.spindle-exe.url = "https://tangled.org/babariviere.com/spindle-exe/archive/main.tar.gz";
+  inputs.spindle-exe.inputs.tangled.follows = "tangled";
   outputs = inputs@{ nixpkgs, ... }: {
     nixosConfigurations.spindle = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
@@ -11,9 +14,6 @@
           networking.hostName = "spindle";
           system.stateVersion = "26.05";
           networking.firewall.allowedTCPPorts = [ 6555 ];
-          services.tangled.spindle.package = pkgs.callPackage ./spindle-exe.nix {
-            inherit (inputs.tangled.packages.${pkgs.stdenv.hostPlatform.system}) spindle;
-          };
           services.tangled.spindle.server.admission = "closed";
           services.tangled.spindle.server.maxJobCount = 2;
           services.tangled.spindle.pipelines.workflowTimeout = "15m";

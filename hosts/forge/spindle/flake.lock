@@ -218,6 +218,7 @@
           "tangled",
           "nixpkgs"
         ],
+        "spindle-exe": "spindle-exe",
         "tangled": "tangled"
       }
     },
@@ -252,6 +253,28 @@
       "original": {
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
+      }
+    },
+    "spindle-exe": {
+      "inputs": {
+        "nixpkgs": [
+          "spindle-exe",
+          "tangled",
+          "nixpkgs"
+        ],
+        "tangled": [
+          "tangled"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796230234,
+        "narHash": "sha256-8p4Y6FuagAov8zHdd7kxxDYhCEuMyN7YMbOw0acWVRI=",
+        "type": "tarball",
+        "url": "https://tangled.org/did:plc:gqpmmwx4cxyxgpoohhztsr5v/archive/c4b78706191dbd7e7859e4f141dd55f0cd8f1e2eace09d894a41b9f7825650d6.tar.gz?prefix=spindle-exe-main"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://tangled.org/babariviere.com/spindle-exe/archive/main.tar.gz"
       }
     },
     "sqlite-lib-src": {

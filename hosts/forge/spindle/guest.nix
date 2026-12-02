@@ -18,7 +18,8 @@
     nixosSystem = ciSystem;
   };
 in {
-  imports = [ inputs.tangled.nixosModules.spindle ];
+  # spindle-exe's module replaces the stock spindle package.
+  imports = [ inputs.tangled.nixosModules.spindle inputs.spindle-exe.nixosModules.default ];
   services.tangled.spindle = {
     enable = true;
     server.hostname = "spindle.example.invalid";
@@ -85,19 +86,16 @@ in {
       options = "trans=virtio,version=9p2000.L,ro,nodev,nosuid,noexec";
       mountConfig.DirectoryMode = "0700";
     }];
+    services.tangled.spindle.exe = {
+      enable = true;
+      tokenFile = "${exeMount}/spindle-exe-token";
+      instanceTag = "spindle-ci";
+      # The adapter creates its private journal (default stateDir) on first use.
+    };
     systemd.services.spindle = {
       # Start only with the 9p mount active, never from a fallback directory.
       bindsTo = [ "run-spindlecreds-export.mount" ];
       after = [ "run-spindlecreds-export.mount" ];
-      serviceConfig = {
-        LoadCredential = "spindle-exe-token:${exeMount}/spindle-exe-token";
-        Environment = [
-          "SPINDLE_EXE_TOKEN_FILE=%d/spindle-exe-token"
-          "SPINDLE_EXE_INSTANCE_TAG=spindle-ci"
-          # The adapter creates its private journal on first use.
-          "SPINDLE_EXE_STATE_DIR=/var/lib/spindle/exe-leases"
-        ];
-      };
     };
   };
   systemd.services.spindle = {

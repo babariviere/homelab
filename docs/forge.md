@@ -92,6 +92,10 @@ same-name Quadlets in the administrator directory. Archive them outside the
 generator search path during the maintenance window, after confirming the
 vendor units are present. A stale local unit takes precedence.
 
+The guest uses the spindle-exe flake and NixOS module, which replace the stock
+spindle package. To update it, run `nix flake update spindle-exe` in
+`hosts/forge/spindle/`. Its `tangled` input follows the guest's pin.
+
 Create rootful Podman secret `spindle-exe-token` before starting the new
 launcher. Use an expiring exe.dev credential restricted to tag `spindle-ci`
 and commands `new,ls,ssh,rm`. This tag must be exclusive. Do not copy the
