@@ -13,6 +13,9 @@ AddDevice=/dev/kvm
 SecurityLabelType=container_kvm_t
 NoNewPrivileges=true
 DropCapability=all
+# QEMU exports only this directory, never the container's shared secrets path.
+Tmpfs=/run/spindle-exe-export:rw,nodev,nosuid,noexec,mode=0700
+Secret=spindle-exe-token,type=mount,target=/run/spindle-exe-export/spindle-exe-token,uid=0,gid=0,mode=0400
 Volume=forge-spindle-nix:/nix:ro
 Volume=/var/lib/spindle-vm:/state:Z
 WorkingDir=/state

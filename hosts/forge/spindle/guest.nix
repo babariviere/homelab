@@ -4,6 +4,7 @@
   atticKey = "/var/lib/secrets/spindle-attic.pem";
   atticEnv = "/run/spindle-attic/public.env";
   atticURL = "http://127.0.0.1:8080";
+  exeMount = "/run/spindlecreds/export";
   # Carry common tools in the immutable guest store, not on the job's PATH.
   # Each workflow still selects and activates its own dependencies.
   ciSystem = inputs.tangled.nixosConfigurations.spindle-nixos.extendModules {
@@ -70,6 +71,34 @@ in {
   systemd.services.atticd = {
     requires = [ "spindle-attic-key.service" ];
     after = [ "spindle-attic-key.service" ];
+  };
+  # Outer coordinator VM only. sharedDirectories does not expose QEMU's
+  # readonly option. Keep this device out of ciSystem and all job launchers.
+  virtualisation.vmVariant = {
+    virtualisation.qemu.options = [
+      "-virtfs local,path=/run/spindle-exe-export,mount_tag=spindleexe,security_model=none,readonly=on,multidevs=remap"
+    ];
+    systemd.mounts = [{
+      what = "spindleexe";
+      where = exeMount;
+      type = "9p";
+      options = "trans=virtio,version=9p2000.L,ro,nodev,nosuid,noexec";
+      mountConfig.DirectoryMode = "0700";
+    }];
+    systemd.services.spindle = {
+      # Start only with the 9p mount active, never from a fallback directory.
+      bindsTo = [ "run-spindlecreds-export.mount" ];
+      after = [ "run-spindlecreds-export.mount" ];
+      serviceConfig = {
+        LoadCredential = "spindle-exe-token:${exeMount}/spindle-exe-token";
+        Environment = [
+          "SPINDLE_EXE_TOKEN_FILE=%d/spindle-exe-token"
+          "SPINDLE_EXE_INSTANCE_TAG=spindle-ci"
+          # The adapter creates its private journal on first use.
+          "SPINDLE_EXE_STATE_DIR=/var/lib/spindle/exe-leases"
+        ];
+      };
+    };
   };
   systemd.services.spindle = {
     # The upload verifier runs "nix store verify" before forwarding to Attic.

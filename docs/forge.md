@@ -83,8 +83,22 @@ build container, mount that directory at /work and the dedicated Podman
 volume `forge-spindle-nix` at /nix. From /work run
 `nix --extra-experimental-features 'nix-command flakes' build --option sandbox false --out-link vm 'path:/work#nixosConfigurations.spindle.config.system.build.vm'`.
 Only trusted system builds use this builder, never CI jobs.
-Install `spindle-isolation.nft` under /etc/forge, the isolation service under
-/etc/systemd/system, and the .network and .container under /etc/containers/systemd.
+Install `spindle-isolation.nft` under /etc/forge and the isolation service
+under /etc/systemd/system. The **Forge boot image** ships the spindle Quadlet
+and its network under `/usr/share/containers/systemd/`. Never install a
+container definition under `/etc`. Before switching an existing host, drain
+jobs, stop the old VM cleanly and back up its state. Check for legacy
+same-name Quadlets in the administrator directory. Archive them outside the
+generator search path during the maintenance window, after confirming the
+vendor units are present. A stale local unit takes precedence.
+
+Create rootful Podman secret `spindle-exe-token` before starting the new
+launcher. Use an expiring exe.dev credential restricted to tag `spindle-ci`
+and commands `new,ls,ssh,rm`. This tag must be exclusive. Do not copy the
+token into the deployment flake, image, workflow, journal or logs. Keep the
+same guest disk, hostname, signing key and database. On rollback, reconcile
+all exe leases with the original token before disabling the engine.
+
 Run `activate` on forge. The runtime container mounts the build store read-only,
 gets /dev/kvm, and publishes 6555 on loopback. Its dedicated bridge blocks
 new connections to the host, private networks, and tailnet.

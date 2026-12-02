@@ -5,6 +5,9 @@
 !hosts
 !hosts/forge
 !hosts/forge/Caddyfile
+!hosts/forge/spindle
+!hosts/forge/spindle/spindle-vm.container
+!hosts/forge/spindle/spindle-vm.network
 !hosts/forge/quadlets
 !hosts/forge/quadlets/**
 !quadlets

@@ -11,6 +11,9 @@
           networking.hostName = "spindle";
           system.stateVersion = "26.05";
           networking.firewall.allowedTCPPorts = [ 6555 ];
+          services.tangled.spindle.package = pkgs.callPackage ./spindle-exe.nix {
+            inherit (inputs.tangled.packages.${pkgs.stdenv.hostPlatform.system}) spindle;
+          };
           services.tangled.spindle.server.admission = "closed";
           services.tangled.spindle.server.maxJobCount = 2;
           services.tangled.spindle.pipelines.workflowTimeout = "15m";
