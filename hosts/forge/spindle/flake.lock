@@ -267,10 +267,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1796230460,
-        "narHash": "sha256-CujZBI4cXUjtrvS/1yWWQF0S6ubOuj/OHBgVyRb80DY=",
+        "lastModified": 1796232390,
+        "narHash": "sha256-mJQlYNmjITsF5Hw9u4ZfFEnyHQXxNN4i7mhtP98lCDE=",
         "type": "tarball",
-        "url": "https://tangled.org/did:plc:gqpmmwx4cxyxgpoohhztsr5v/archive/989d45225f85be4950c72949204651d612a9c42cb8dbdabf30041a03f0710989.tar.gz?prefix=spindle-exe-main"
+        "url": "https://tangled.org/did:plc:gqpmmwx4cxyxgpoohhztsr5v/archive/13970b6b177367430bd97211eac2fad2171f1377bc733d2dfa3fe41579323573.tar.gz?prefix=spindle-exe-main"
       },
       "original": {
         "type": "tarball",
