@@ -9,6 +9,11 @@
 		reverse_proxy paperless:8000
 	}
 
+	@piper host piper.babariviere.com
+	handle @piper {
+		reverse_proxy piper:8080
+	}
+
 	@notes host notes.babariviere.com
 	handle @notes {
 		reverse_proxy silverbullet:3000

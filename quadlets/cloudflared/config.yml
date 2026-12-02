@@ -1,5 +1,5 @@
 # Cloudflare Tunnel config for home-os.
-# Only libook.club is exposed.
+# Only libook.club and piper.babariviere.com are exposed.
 # Everything else 404s here, including the retired curator.babariviere.com.
 #
 # One-time setup on the host (creates the tunnel + credentials + DNS record):
@@ -21,5 +21,7 @@ ingress:
     originRequest:
       # The Kobo sync and uploads can be slow on a bad line.
       connectTimeout: 30s
+  - hostname: piper.babariviere.com
+    service: http://piper:8080
   # Refuse anything else.
   - service: http_status:404

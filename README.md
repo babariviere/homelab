@@ -48,7 +48,8 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 | Service | Purpose |
 |---|---|
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
-| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel exposing `libook.club` publicly |
+| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel exposing libook and Piper publicly |
+| [Piper](docs/piper.md) | Scrobble Spotify plays to teal.fm |
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
 | [SilverBullet](https://silverbullet.md/) | Markdown note-taking / wiki |
 | [libook](https://github.com/babariviere/libook) | Shared library for friends at `libook.club` (Kobo sync, KOReader, Hardcover), behind the tunnel |
@@ -120,8 +121,8 @@ Everything is private by default: services are reachable on the LAN and over
 Tailscale only, and the router forwards no inbound ports to ducky (Caddy still gets valid
 certificates via Cloudflare DNS-01, which needs no inbound connectivity).
 
-The only public service is **libook**. The outbound Cloudflare Tunnel forwards
-`libook.club` to `http://libook:8080` over the caddy network. Other hostnames
+The public home services are **libook** and **Piper**. The outbound Cloudflare Tunnel forwards
+`libook.club` to `http://libook:8080` and `piper.babariviere.com` to `http://piper:8080` over the caddy network. Other hostnames
 return 404. The router needs no inbound ports.
 
 Tunnel bootstrap is a one-time step this repo cannot bake in (the credentials are
