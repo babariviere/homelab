@@ -18,7 +18,7 @@ Volume=%S/silverbullet:/space:U,Z
 
 Network=caddy.network
 
-HealthCmd=curl -f http://localhost:3000/.ping
+HealthCmd=curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3000/.instance
 HealthStartPeriod=30s
 HealthInterval=10s
 HealthOnFailure=restart
