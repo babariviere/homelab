@@ -28,9 +28,9 @@ root-owned and mode 0600. Recreate the container with the new unit to
 pick up the secrets. For rollback to the old unit, restore the protected
 env file as well.
 
-Create `/etc/piper/site.env` from the six site-specific settings in the
+Create `/etc/piper/site.env` from the five site URLs in the
 previous Piper Quadlet. Use bare `KEY=value` lines, without the Quadlet's
-`Environment=` prefix. Example (replace the hostname and DID):
+`Environment=` prefix. Example (replace the hostname):
 
 ```dotenv
 SERVER_ROOT_URL=https://piper.example.org
@@ -38,11 +38,12 @@ CALLBACK_SPOTIFY=https://piper.example.org/callback/spotify
 ATPROTO_CLIENT_ID=https://piper.example.org/oauth-client-metadata.json
 ATPROTO_METADATA_URL=https://piper.example.org/oauth-client-metadata.json
 ATPROTO_CALLBACK_URL=https://piper.example.org/callback/atproto
-ALLOWED_DIDS=did:plc:YOUR_ACCOUNT_DID
 ```
 
-Set a nonempty allowlist before starting Piper. The service requires both
-files. Keep the existing signing key, key ID and `piper-data` volume.
+The Quadlet pins sign-in to the DID for `babariviere.com`. Remove any old
+`ALLOWED_DIDS` line from `site.env` when switching to this Quadlet.
+The service requires both env files. Keep the existing signing key, key ID
+and `piper-data` volume.
 
 ### Related home services
 

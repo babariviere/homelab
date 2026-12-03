@@ -10,6 +10,7 @@ Network=caddy.network
 Volume=piper-data:/db
 EnvironmentFile=/etc/piper/site.env
 EnvironmentFile=/etc/piper/credentials.env
+Environment=ALLOWED_DIDS=did:plc:pa6hwniwfxtdh6ryrrq26kkl
 Secret=piper-spotify-client-secret,type=env,target=SPOTIFY_CLIENT_SECRET
 Secret=piper-atproto-signing-key,type=env,target=ATPROTO_CLIENT_SECRET_KEY
 Environment=SERVER_HOST=0.0.0.0 SERVER_PORT=8080 DB_PATH=/db/piper.db TRACKER_INTERVAL=30
