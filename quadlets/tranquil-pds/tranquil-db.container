@@ -20,7 +20,9 @@ Notify=healthy
 
 [Service]
 StateDirectory=tranquil-pds/postgres
-StateDirectoryMode=0700
+# The entrypoint drops to postgres and must traverse the root-owned mount.
+# PGDATA below it remains 0700; the parent cannot be listed by other users.
+StateDirectoryMode=0711
 TimeoutStartSec=600
 Restart=on-failure
 RestartSec=10
