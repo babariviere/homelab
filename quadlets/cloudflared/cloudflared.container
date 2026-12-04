@@ -12,6 +12,7 @@ Image=docker.io/cloudflare/cloudflared:latest
 ContainerName=cloudflared
 UserNS=auto
 Network=caddy.network
+Network=tranquil-ingress.network
 AutoUpdate=registry
 
 # Named tunnel run using the config + credentials below. Outbound only.

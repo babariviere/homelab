@@ -14,5 +14,8 @@ ingress:
       connectTimeout: 30s
   - hostname: piper.example.org
     service: http://piper:8080
+  # Optional Home PDS. Use an exact name, not a wildcard.
+  - hostname: pds.example.org
+    service: http://tranquil-pds:3000
   # Refuse anything else.
   - service: http_status:404

@@ -53,7 +53,8 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 | Service | Purpose |
 |---|---|
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
-| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel exposing libook and Piper publicly |
+| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Public tunnel for selected Home services |
+| [Tranquil PDS](docs/tranquil-pds.md) | Optional invite-only AT Protocol account host, backed up to Forge |
 | [Piper](docs/piper.md) | Scrobble Spotify plays to teal.fm |
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
 | [SilverBullet](https://silverbullet.md/) | Markdown note-taking / wiki |
@@ -109,9 +110,9 @@ improvement.
 
 Private services are reachable on the LAN and over Tailscale. The router
 forwards no inbound ports to the home host. Caddy uses Cloudflare DNS-01.
-Only libook and Piper have public tunnel routes. Map their actual public
-names in the private tunnel configuration and leave the final 404 rule in
-place. Store tunnel credentials in the `cloudflared-creds` Podman secret.
+Map libook, Piper, and (when provisioned) the PDS by exact hostname in
+the private tunnel configuration. Leave the final 404 rule in place.
+Store tunnel credentials in the `cloudflared-creds` Podman secret.
 
 ## Building
 

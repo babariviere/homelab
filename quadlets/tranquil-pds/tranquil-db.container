@@ -1,0 +1,26 @@
+[Unit]
+Description=PostgreSQL for Tranquil PDS
+ConditionPathExists=/etc/tranquil-pds/site.env
+
+[Container]
+# postgres:18-alpine, pinned so a restore uses the same server image.
+Image=docker.io/library/postgres@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+ContainerName=tranquil-db
+Network=tranquil-db.network
+Environment=POSTGRES_DB=pds POSTGRES_USER=tranquil_pds
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/tranquil-db-password
+Secret=tranquil-db-password
+# PostgreSQL 18 keeps both PGDATA and WAL under this mount.
+Volume=%S/tranquil-pds/postgres:/var/lib/postgresql:Z
+HealthCmd=pg_isready -h 127.0.0.1 -U tranquil_pds -d pds
+HealthInterval=5s
+HealthTimeout=5s
+HealthRetries=12
+Notify=healthy
+
+[Service]
+StateDirectory=tranquil-pds/postgres
+StateDirectoryMode=0700
+TimeoutStartSec=600
+Restart=on-failure
+RestartSec=10

@@ -66,7 +66,49 @@ scratch copy to raw, replay its ext4 journal, and extract the spindle database
 and compare the recovered key's public point with the live DID document. Keep
 the scratch directory root-only and delete it afterwards. This is not a full-host
 backup. Keep an independent inventory and offline copies of Podman secrets,
-signing keys, and recovery credentials. No personal PDS is hosted here.
+signing keys, and recovery credentials.
+
+## Optional Tranquil PDS (Home only)
+
+Home skips Tranquil only when both the site file and the state directory
+are absent. If the site file disappears after setup, backup fails rather
+than silently dropping the PDS. The sender stages **only** the host-local
+`/etc/tranquil-pds/site.env` (0600)
+before taking the snapshot. Do not edit the configuration or change mounts
+during backup. Keep credentials, including any SMTP password, in rootful
+Podman secrets. Escrow secret names and values outside both hosts. Restic
+does not copy the Podman secret store.
+
+The two bind sources, `/var/lib/tranquil-pds/postgres` and
+`/var/lib/tranquil-pds/blobs`, must be ordinary directories on the same
+snapshotted Btrfs subvolume. Separate mounts, nested subvolumes, external
+tablespaces and relocated WAL are not supported. The backup includes the
+whole PostgreSQL 18 parent directory (container path `/var/lib/postgresql`,
+cluster `18/docker`), including WAL, and the blob tree at the same instant.
+This is a crash-consistent physical backup, not a SQL dump. An enabled PDS
+with missing state fails the backup; check the journal rather than assuming
+all Home applications were saved.
+
+**Isolated restore drill:**
+
+1. Select one completed `--host home --tag fleet` snapshot by ID. Inspect
+   `restic ls <id>` for both state trees and
+   `lib/fleet-backup-work/tranquil/site.env`. Restore that ID into an empty
+   root-only directory. Never combine database and blobs from different IDs.
+2. On an isolated scratch host, keep both services stopped and block ingress
+   and egress (including SMTP and federation). Copy the two restored trees
+   from `lib/tranquil-pds/` to their corresponding bind sources. Preserve
+   numeric ownership and modes, and apply the expected SELinux volume labels.
+   Recreate rootful Podman secrets from escrow, not from restic. Install the
+   restored site.env at its original path, root-owned and mode 0600.
+3. Start only the matching pinned PostgreSQL 18 image on the scratch data.
+   Mount the **parent** at `/var/lib/postgresql`. Verify PostgreSQL replays
+   WAL and accepts a query against the existing PDS database. Do not run
+   initdb, reset WAL, or start a different major version to force recovery.
+4. Start the matching PDS privately. Read a known repository record, fetch
+   a referenced blob and compare its content hash with the expected value.
+   Record the snapshot ID and result, then remove the scratch data and
+   secrets. Never publish a second instance with the same identity.
 
 ## Verify and maintain
 

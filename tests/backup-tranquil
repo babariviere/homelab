@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Local layout fixture only. No mounts, containers, credentials or hosts.
+set -euo pipefail
+umask 077
+source common/root/usr/libexec/fleet/backup-tranquil.sh
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+work=$tmp/lib/fleet-backup-work
+state=lib/tranquil-pds
+pg=$state/postgres/18/docker
+mkdir -p "$state/blobs" "$pg"/{global,pg_wal}
+echo 18 > "$pg/PG_VERSION"
+echo fixture > "$pg/global/pg_control"
+echo fixture > "$pg/pg_wal/000000010000000000000001"
+echo fixture > site.env
+tranquil_prepare "$PWD/site.env" "$work" "$PWD"
+cmp site.env "$work/tranquil/site.env"
+[[ $(stat -c %a "$work/tranquil/site.env") = 600 ]]
+tranquil_validate
+reject() {
+    if "$@"; then echo "Unexpected success: $*" >&2; exit 1; fi
+}
+findmnt() { echo "$PWD/lib/tranquil-pds/blobs"; }
+reject tranquil_prepare "$PWD/site.env" "$work" "$PWD"
+ln -s /elsewhere "$pg/pg_tblspc_external"
+reject tranquil_validate
+rm "$pg/pg_tblspc_external"
+rmdir "$state/blobs"
+reject tranquil_validate
+mkdir "$state/blobs"
+echo 17 > "$pg/PG_VERSION"
+reject tranquil_validate
+echo 18 > "$pg/PG_VERSION"
+rm "$pg"/pg_wal/*
+reject tranquil_validate
+echo 'Tranquil backup layout checks passed'

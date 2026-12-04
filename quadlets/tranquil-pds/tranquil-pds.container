@@ -1,0 +1,38 @@
+[Unit]
+Description=Tranquil AT Protocol personal data server
+ConditionPathExists=/etc/tranquil-pds/site.env
+Requires=tranquil-db.service
+After=tranquil-db.service
+
+[Container]
+# v0.9.1, preloaded by the operator (see docs/tranquil-pds.md).
+Image=atcr.io/tranquil.farm/tranquil-pds@sha256:5c4472f8bdd4b0b698a79b2f9ab451822f933d6345ec623ae9ccbd9bbadbd0d0
+Pull=never
+ContainerName=tranquil-pds
+User=65532:65532
+Network=tranquil-ingress.network
+Network=tranquil-db.network
+EnvironmentFile=/etc/tranquil-pds/site.env
+Environment=SERVER_HOST=0.0.0.0 SERVER_PORT=3000 INVITE_CODE_REQUIRED=true
+Environment=REPO_BACKEND=postgres BLOB_STORAGE_BACKEND=filesystem
+Environment=BLOB_STORAGE_PATH=/var/lib/tranquil-pds/blobs
+Secret=tranquil-database-url,type=env,target=DATABASE_URL
+Secret=tranquil-master-key,type=env,target=MASTER_KEY
+Secret=tranquil-jwt-secret,type=env,target=JWT_SECRET
+Secret=tranquil-dpop-secret,type=env,target=DPOP_SECRET
+Secret=tranquil-smtp-password,type=env,target=MAIL_SMARTHOST_PASSWORD
+Volume=%S/tranquil-pds/blobs:/var/lib/tranquil-pds/blobs:U,Z
+HealthCmd=["/usr/local/bin/tranquil-pds", "healthcheck"]
+HealthInterval=30s
+HealthTimeout=10s
+HealthStartPeriod=30s
+HealthRetries=3
+
+[Service]
+StateDirectory=tranquil-pds/blobs
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
