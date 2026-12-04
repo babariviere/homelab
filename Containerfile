@@ -22,6 +22,8 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/build.sh
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp bash /ctx/install-goat.sh
 COPY quadlets /usr/share/containers/systemd
 RUN mkdir -p /usr/lib/bootc/bound-images.d && \
     ln -sf /usr/share/containers/systemd/caddy/caddy.container \

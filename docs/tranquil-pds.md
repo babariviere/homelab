@@ -6,6 +6,9 @@ Only the app and PostgreSQL share the private database network. The Home
 image contains the units, not the live hostname, tunnel route, or secrets.
 Setup below does **not** move an identity.
 
+The Home image includes [goat](https://github.com/bluesky-social/goat),
+the AT Protocol CLI. Run `goat --version` to check the installed version.
+
 ## One owner, one account
 
 The Quadlet requires an invite from first boot. Reserve the bootstrap
