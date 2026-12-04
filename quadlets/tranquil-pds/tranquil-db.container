@@ -4,7 +4,7 @@ ConditionPathExists=/etc/tranquil-pds/site.env
 
 [Container]
 # postgres:18-alpine, pinned so a restore uses the same server image.
-Image=docker.io/library/postgres@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+Image=docker.io/library/postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
 ContainerName=tranquil-db
 Network=tranquil-db.network
 Environment=POSTGRES_DB=pds POSTGRES_USER=tranquil_pds
