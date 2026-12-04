@@ -20,6 +20,3 @@ Environment="SPOTIFY_SCOPES=user-read-currently-playing user-read-email"
 
 [Service]
 Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target

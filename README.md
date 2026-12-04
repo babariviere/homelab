@@ -55,7 +55,8 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
 | [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Public tunnel for selected Home services |
 | [Tranquil PDS](docs/tranquil-pds.md) | Optional invite-only AT Protocol account host, backed up to Forge |
-| [Piper](docs/piper.md) | Scrobble Spotify plays to teal.fm |
+| [Multi-Scrobbler](docs/multi-scrobbler.md) | Send new Spotify plays to Teal.fm and Rocksky |
+| [Piper](docs/piper.md) | Manual rollback for Spotify to Teal.fm |
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
 | [SilverBullet](https://silverbullet.md/) | Markdown note-taking / wiki |
 | [libook](https://github.com/babariviere/libook) | Shared library for friends (Kobo sync, KOReader, Hardcover), behind the tunnel |
