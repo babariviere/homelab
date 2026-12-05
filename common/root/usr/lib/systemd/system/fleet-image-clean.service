@@ -4,4 +4,9 @@ After=podman-auto-update.service
 
 [Service]
 Type=oneshot
+# Rootful Podman and bootc need the real storage, mounts and runtime locks.
+ProtectSystem=full
+ProtectHome=read-only
+NoNewPrivileges=yes
+ProtectKernelModules=yes
 ExecStart=/usr/libexec/fleet/image-clean

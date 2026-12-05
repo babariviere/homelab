@@ -1,0 +1,18 @@
+#!/usr/bin/python3
+"""Reject registries.d collisions before installing or using the fleet config."""
+import sys
+from pathlib import Path
+
+import yaml
+
+template, directory = map(Path, sys.argv[1:])
+fleet = yaml.safe_load(template.read_bytes())["docker"]
+for path in directory.glob("*.yaml"):
+    if path.name == template.name:
+        if path.read_bytes() != template.read_bytes():
+            sys.exit(f"Review existing fleet attachment configuration: {path}")
+        continue
+    config = yaml.safe_load(path.read_bytes()) or {}
+    for scope in config.get("docker", {}):
+        if any(scope == repo or scope.startswith((repo + ":", repo + "@")) for repo in fleet):
+            sys.exit(f"Conflicting attachment scope {scope} in {path}")

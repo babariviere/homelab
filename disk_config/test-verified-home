@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Test fail-closed wiring, with no network or keys.
+set -euo pipefail
+w=$(mktemp -d)
+trap 'rm -rf "$w"' EXIT
+repo=ghcr.io/babariviere/home-os
+digest=sha256:$(printf 'fixture' | sha256sum | cut -d' ' -f1)
+export repo digest
+cat > "$w/skopeo" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "inspect --raw docker://$repo:latest" ]] || exit 1
+printf 'fixture'
+STUB
+cat > "$w/cosign" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "verify --key cosign.pub --output json $repo@$digest" ]] || exit 1
+[[ "$identity" != unsigned ]] || exit 1
+jq -n --arg id "$identity" --arg d "$digest" \
+ '[{critical:{identity:{"docker-reference":$id},image:{"docker-manifest-digest":$d}}}]'
+STUB
+chmod +x "$w/cosign" "$w/skopeo"
+export PATH="$w:$PATH"
+for identity in unsigned ghcr.io/babariviere/forge-os:candidate; do
+  if identity="$identity" bash disk_config/verified-home > "$w/out"; then exit 1; fi
+  [[ ! -s "$w/out" ]]
+done
+[[ $(identity="$repo:candidate" bash disk_config/verified-home) == "$repo@$digest" ]]

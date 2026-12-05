@@ -9,11 +9,6 @@
 		reverse_proxy paperless:8000
 	}
 
-	@piper host piper.example.org
-	handle @piper {
-		reverse_proxy piper:8080
-	}
-
 	@notes host notes.example.org
 	handle @notes {
 		reverse_proxy silverbullet:3000
@@ -31,4 +26,7 @@
 		reverse_proxy suwayomi:4567
 	}
 
+	handle {
+		respond 404
+	}
 }

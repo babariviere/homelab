@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Resolve once. Release builds must verify this exact digest before binding it.
+set -euo pipefail
+case "${1:---verify}" in
+    --verify|--resolve-only) ;;
+    *) echo "Usage: $0 [--verify|--resolve-only]" >&2; exit 2 ;;
+esac
+repo=ghcr.io/babariviere/caddy
+digest=$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://$repo:latest")
+[[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+if [[ ${1:---verify} == --verify ]]; then
+    cosign verify --key cosign.pub "$repo@$digest" >&2
+fi
+printf '%s\n' "$digest"

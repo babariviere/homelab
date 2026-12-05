@@ -11,7 +11,10 @@ Restart=on-failure
 Image=docker.io/cloudflare/cloudflared:latest
 ContainerName=cloudflared
 UserNS=auto
-Network=caddy.network
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+Network=libook.network
 Network=tranquil-ingress.network
 AutoUpdate=registry
 

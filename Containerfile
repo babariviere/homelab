@@ -14,7 +14,7 @@ RUN echo '40bfd5cac721df3b0a2f7eaa5ecd2b6d9f8920df9b9c20d84c0366f36bb6ddbc  /tmp
 
 # Match the Debian 13 runtime and the full default feature set of the
 # preloaded Tranquil v0.9.1 image. The patch changes no database schema.
-FROM docker.io/library/rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS tranquil-src
+FROM docker.io/library/rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS tranquil-src
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git patch pkg-config libssl-dev clang mold protobuf-compiler && \
@@ -25,7 +25,8 @@ RUN echo 'b65c9666d896545bcf67e9128b409712c2abc07fb9a772e3a2dab375fd119b4a  /tmp
 
 FROM tranquil-src AS tranquil-server
 COPY hosts/home/build/tranquil-collection-counts.patch /tmp/counts.patch
-RUN patch -p1 < /tmp/counts.patch
+COPY hosts/home/build/tranquil-security-lock.patch /tmp/security.patch
+RUN patch -p1 < /tmp/counts.patch && patch --fuzz=0 -p1 < /tmp/security.patch
 ENV SQLX_OFFLINE=true RUSTFLAGS="-C linker=clang -C link-arg=-fuse-ld=mold"
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
@@ -35,6 +36,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 FROM ghcr.io/ublue-os/ucore:stable AS fleet
 COPY common/root/usr /usr
+COPY cosign.pub /usr/share/fleet/cosign.pub
+RUN /usr/libexec/fleet-install-trust
 RUN --mount=type=cache,dst=/var/cache --mount=type=tmpfs,dst=/tmp \
     --mount=type=tmpfs,dst=/var/log --mount=type=tmpfs,dst=/var/lib/dnf \
     dnf5 install -y restic htop tuned && \
@@ -58,7 +61,14 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp bash /ctx/install-goat.sh
 COPY hosts/home/quadlets /usr/share/containers/systemd
-RUN mkdir -p /usr/lib/bootc/bound-images.d && \
+# bootc reuses an existing reference in the bound store. Never ship :latest.
+ARG CADDY_DIGEST
+RUN test "${#CADDY_DIGEST}" -eq 71 && \
+    echo "$CADDY_DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' && \
+    unit=/usr/share/containers/systemd/caddy/caddy.container && \
+    sed -i "s|^Image=ghcr.io/babariviere/caddy:latest$|Image=ghcr.io/babariviere/caddy@$CADDY_DIGEST|" "$unit" && \
+    grep -Fx "Image=ghcr.io/babariviere/caddy@$CADDY_DIGEST" "$unit" && \
+    mkdir -p /usr/lib/bootc/bound-images.d && \
     ln -sf /usr/share/containers/systemd/caddy/caddy.container \
       /usr/lib/bootc/bound-images.d/caddy.container
 

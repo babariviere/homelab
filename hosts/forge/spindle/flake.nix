@@ -1,6 +1,7 @@
 {
   inputs.tangled.url = "git+https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is?rev=af4f4d69adfc252b6a06cf3394e37ddf6eb4a4e2&shallow=1";
-  inputs.nixpkgs.follows = "tangled/nixpkgs";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  # Tangled's workflow microVM still needs the 26.05 initrd module.
   # Use the archive because Nix's Git fetcher cannot clone this SHA-256 repo.
   inputs.spindle-exe.url = "https://tangled.org/babariviere.com/spindle-exe/archive/main.tar.gz";
   inputs.spindle-exe.inputs.tangled.follows = "tangled";

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Real containers/image verification. No registry, fleet keys or privileges.
+set -euo pipefail
+root=$(realpath "$(dirname "$0")/..")
+share=$root/common/root/usr/share/fleet
+filter=$share/policy.jq
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+echo '{"default":[{"type":"insecureAcceptAnything"}]}' > base.json
+jq -f "$filter" base.json >host.json
+jq -e '.default == [{"type":"reject"}] and
+  .transports.docker[""] == [{"type":"insecureAcceptAnything"}] and
+  ([.transports.docker["ghcr.io/babariviere/" + ("home-os","forge-os","caddy")][] |
+    .type == "sigstoreSigned" and .signedIdentity.type == "matchRepository"] == [true,true,true])' host.json >/dev/null
+
+repo=ghcr.io/babariviere/home-os
+# Run the actual reject-only promotion renderer, including key-path selection.
+"$root/scripts/fleet-promotion-policy" "$PWD/fixture.pub" >promotion.json
+jq -e --arg key "$PWD/fixture.pub" '.default == [{"type":"reject"}] and
+  (.transports.docker | length == 3 and all(.[]; . == [{
+    type:"sigstoreSigned",keyPath:$key,signedIdentity:{type:"matchRepository"}}]))' promotion.json >/dev/null
+for scope in "$repo" "$repo:latest" "$repo@sha256:example"; do
+  jq --arg scope "$scope" '.transports.docker[$scope]=[{"type":"reject"}]' base.json >strict.json
+  if jq -e -f "$filter" strict.json >/dev/null; then echo "replaced $scope" >&2; exit 1; fi
+done
+# Only an identical authenticated bootstrap key may be migrated.
+jq --arg repo "$repo" '.transports.docker[$repo][0] |= (del(.keyPath) | .keyData="example")' host.json >inline.json
+diff <(jq -S . host.json) <(jq -eS --arg bootstrapKey example -f "$filter" inline.json)
+if jq --arg bootstrapKey other -f "$filter" inline.json >/dev/null; then exit 1; fi
+
+mkdir configs
+cp "$share/fleet.yaml" configs
+"$share/check-registries" "$share/fleet.yaml" configs
+for scope in "$repo" "$repo:latest" "$repo@sha256:example"; do
+  printf 'docker: {"%s": {use-sigstore-attachments: false}}\n' "$scope" >configs/conflict.yaml
+  if "$share/check-registries" "$share/fleet.yaml" configs; then echo "ignored $scope" >&2; exit 1; fi
+done
+mkdir unsigned
+printf '{"architecture":"amd64","os":"linux","rootfs":{"type":"layers","diff_ids":[]}}' >config
+hash=$(sha256sum config | cut -d' ' -f1)
+mv config "unsigned/$hash"
+jq -n --arg hash "$hash" --argjson size "$(wc -c <"unsigned/$hash")" '{
+  schemaVersion:2, mediaType:"application/vnd.oci.image.manifest.v1+json",
+  config:{mediaType:"application/vnd.oci.image.config.v1+json",digest:("sha256:"+$hash),size:$size}, layers:[]
+}' > unsigned/manifest.json
+printf 'test-only\n' >pass
+skopeo generate-sigstore-key --output-prefix fixture --passphrase-file pass
+skopeo --policy base.json copy --sign-by-sigstore-private-key fixture.private \
+  --sign-passphrase-file pass --sign-identity "$repo:candidate" dir:unsigned dir:signed
+
+# dir: has no registry identity. Supply the expected repository explicitly.
+policy() {
+  jq --arg key "$PWD/fixture.pub" --arg repo "$1" --arg target "$repo" '
+    .transports.dir[""] = .transports.docker[$target] |
+    .transports.dir[""][0] |= (.keyPath=$key |
+      .signedIdentity={type:"exactRepository",dockerRepository:$repo})' promotion.json >fixture.json
+}
+pull() { skopeo --policy fixture.json copy --remove-signatures "dir:$1" dir:result; }
+policy "$repo"
+pull signed
+if pull unsigned; then echo 'accepted unsigned image' >&2; exit 1; fi
+policy ghcr.io/babariviere/forge-os
+if pull signed; then echo 'accepted wrong repository' >&2; exit 1; fi

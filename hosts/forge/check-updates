@@ -10,9 +10,13 @@ latest=$(skopeo inspect --format '{{.Digest}}' docker://ghcr.io/babariviere/forg
 compare forge-os "$os" "$latest"
 
 knot=$(podman inspect systemd-knot --format '{{.ImageName}}')
-manifest=$(skopeo inspect --raw docker://atcr.io/tangled.org/knot:2)
-remote=$(jq -er '.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest' <<<"$manifest")
-compare knot "${knot##*@}" "$remote"
+# The Quadlet pins the multi-platform index, not its amd64 child.
+remote=$(skopeo inspect --no-tags --format '{{.Digest}}' docker://atcr.io/tangled.org/knot:latest)
+if [[ $knot =~ ^atcr\.io/tangled\.org/knot@(sha256:[0-9a-f]{64})$ ]]; then
+    compare knot "${BASH_REMATCH[1]}" "$remote"
+else
+    printf 'knot: review running image (not an index pin): %s\n' "$knot"
+fi
 
 locked=$(jq -er '.nodes[.nodes[.root].inputs.tangled].locked.rev' /var/lib/forge-build/spindle/flake.lock)
 refs=$(git ls-remote --tags --sort=-v:refname https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is)

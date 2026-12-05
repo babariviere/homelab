@@ -5,3 +5,4 @@ Before=spindle-vm.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/nft -f /etc/forge/spindle-isolation.nft
+ExecReload=/usr/sbin/nft -f /etc/forge/spindle-isolation.nft

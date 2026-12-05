@@ -1,13 +1,29 @@
+# Replace only our table, atomically, on first start and reload.
+destroy table inet fleet_spindle
 table inet fleet_spindle {
+    set egress_tcp {
+        type ipv4_addr . inet_service
+    }
+    set egress_udp {
+        type ipv4_addr . inet_service
+    }
     chain input {
         type filter hook input priority -10; policy accept;
-        iifname "spindlevm0" ct state established,related accept
+        iifname "spindlevm0" ct direction reply ct state established,related accept
         iifname "spindlevm0" drop
     }
     chain forward {
         type filter hook forward priority -10; policy accept;
-        iifname "spindlevm0" ct state established,related accept
+        iifname "spindlevm0" ct direction reply ct state established,related accept
+        oifname "spindlevm0" ct direction reply ct state established,related accept
+        oifname "spindlevm0" drop
+        iifname "spindlevm0" oifname "tailscale0" drop
         iifname "spindlevm0" meta nfproto ipv6 drop
         iifname "spindlevm0" ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } drop
+        iifname "spindlevm0" ip daddr . tcp dport @egress_tcp accept
+        iifname "spindlevm0" ip daddr . udp dport @egress_udp accept
+        iifname "spindlevm0" drop
     }
 }
+# Site files add reviewed destination/port pairs. No file means no egress.
+include "/etc/forge/spindle-egress.d/*.nft"

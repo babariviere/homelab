@@ -1,0 +1,7 @@
+docker:
+  ghcr.io/babariviere/home-os:
+    use-sigstore-attachments: true
+  ghcr.io/babariviere/forge-os:
+    use-sigstore-attachments: true
+  ghcr.io/babariviere/caddy:
+    use-sigstore-attachments: true

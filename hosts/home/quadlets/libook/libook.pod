@@ -2,8 +2,6 @@
 HostName=libook
 PodName=libook
 Network=libook.network
-# cloudflared reaches libook over the caddy network, by pod hostname.
-Network=caddy.network
 # Manga acquisition through the embedded curator.
 Network=suwayomi.network
 UserNS=auto

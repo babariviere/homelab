@@ -8,66 +8,74 @@ on:
     branches:
       - main
     paths:
-      - hosts/home/quadlets/caddy/Containerfile
+      - hosts/home/quadlets/caddy/**
+      - scripts/check-caddy-image
+      - scripts/fleet-promotion-policy
+      - scripts/promote-fleet-image
+      - common/root/usr/share/fleet/**
+      - cosign.pub
       - .github/workflows/build-caddy.yml
   schedule:
-    - cron: '05 9 * * *'  # rebuild daily to pick up caddy/base updates
+    - cron: '05 9 * * *'  # rebuild pinned inputs and repeat release checks daily
   push:
     branches:
       - main
     paths:
-      - hosts/home/quadlets/caddy/Containerfile
+      - hosts/home/quadlets/caddy/**
+      - scripts/check-caddy-image
+      - scripts/fleet-promotion-policy
+      - scripts/promote-fleet-image
+      - common/root/usr/share/fleet/**
+      - cosign.pub
       - .github/workflows/build-caddy.yml
   workflow_dispatch:
 
-env:
-  IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"
-  IMAGE_NAME: "caddy"
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: caddy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build_push:
-    name: Build and push caddy image
-    runs-on: ubuntu-26.04
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: podman build -t localhost/caddy:candidate hosts/home/quadlets/caddy
+
+      - run: scripts/check-caddy-image localhost/caddy:candidate
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-
     steps:
-      - name: Prepare environment
-        run: echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
-
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Build Image
-        id: build_image
-        uses: redhat-actions/buildah-build@5d8479758cc72ed82df28daba521d27e20ff8c8a # v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          containerfiles: |
-            ./hosts/home/quadlets/caddy/Containerfile
-          context: ./hosts/home/quadlets/caddy
-          image: ${{ env.IMAGE_NAME }}
-          tags: latest ${{ github.sha }}
-          oci: false
+          persist-credentials: false
 
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@06fb636fac595d6fb4b28a5dfcb21a6f5091859c # v4
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      - uses: sigstore/cosign-installer@cad07c2e89fa2edd6e2d7bab4c1aa38e53f76003
+        with:
+          cosign-release: v2.6.6  # simple-signing attachments for containers/image
+      - name: Build candidate
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/caddy"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          podman build --format docker -t "$image:candidate" hosts/home/quadlets/caddy
+      - run: scripts/check-caddy-image "$IMAGE:candidate"
+      - uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Push To GHCR
-        uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        with:
-          registry: ${{ env.IMAGE_REGISTRY }}
-          image: ${{ env.IMAGE_NAME }}
-          tags: latest ${{ github.sha }}
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+      - name: Verify and promote candidate digest
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+        run: scripts/promote-fleet-image "$IMAGE"

@@ -15,6 +15,7 @@ WantedBy=multi-user.target
 # This replaces the old caddy.build unit that recompiled Caddy from source with
 # xcaddy on every boot, which blocked caddy (and cloudflared, which wants it) for
 # many minutes each boot and required network access to fetch Go modules.
+# The fleet build replaces this tag with CADDY_DIGEST before binding it.
 Image=ghcr.io/babariviere/caddy:latest
 # Bound images live in the bootc store, which is not in the global
 # additionalimagestores, so point podman at it explicitly.
@@ -22,7 +23,14 @@ GlobalArgs=--storage-opt=additionalimagestore=/usr/lib/bootc/storage
 ContainerName=caddy
 UserNS=auto
 
+# Keep caddy.network first for the host-local Home Assistant proxy trust.
 Network=caddy.network
+Network=paperless.network
+Network=suwayomi-ingress.network
+DropCapability=all
+AddCapability=NET_BIND_SERVICE
+NoNewPrivileges=true
+ReadOnly=true
 HostName=caddy
 PublishPort=80:80
 PublishPort=443:443

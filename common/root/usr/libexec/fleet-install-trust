@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+# Image build. Merge rather than overwrite the base policy.
+set -euo pipefail
+share=/usr/share/fleet
+policy=/etc/containers/policy.json
+test -s "$share/cosign.pub"
+source=$policy
+[[ -f $source ]] || source=/usr/share/containers/policy.json
+install -d /etc/containers/registries.d
+tmp=$(mktemp /etc/containers/.fleet-policy.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+jq -e --arg bootstrapKey "$(base64 -w0 "$share/cosign.pub")" -f "$share/policy.jq" "$source" > "$tmp"
+chmod 0644 "$tmp"
+"$share/check-registries" "$share/fleet.yaml" /etc/containers/registries.d
+install -m0644 "$share/fleet.yaml" /etc/containers/registries.d/fleet.yaml
+mv -f "$tmp" "$policy"

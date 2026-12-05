@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Block the unattended job if a legacy origin or stale /etc survived a switch.
+set -euo pipefail
+share=/usr/share/fleet
+bootc status --format json | jq -e '
+  .spec.image | .transport == "registry" and .signature == "containerPolicy" and
+  (.image == "ghcr.io/babariviere/home-os:latest" or
+   .image == "ghcr.io/babariviere/forge-os:latest")' >/dev/null
+# Root's per-user files can take precedence over the system configuration.
+for config in "/root/.config" "${HOME:-/root}/.config" "${XDG_CONFIG_HOME:-/root/.config}"; do
+  for override in "$config/containers/policy.json" "$config/containers/registries.d"; do
+    if [[ -e $override ]]; then
+      echo "Resolve container trust override: $override" >&2
+      exit 1
+    fi
+  done
+done
+policy=/etc/containers/policy.json
+current=$(jq -eS . "$policy")
+required=$(jq -eS -f "$share/policy.jq" "$policy")
+[[ "$current" == "$required" ]]
+"$share/check-registries" "$share/fleet.yaml" /etc/containers/registries.d
+cmp "$share/fleet.yaml" /etc/containers/registries.d/fleet.yaml
+test -s "$share/cosign.pub"

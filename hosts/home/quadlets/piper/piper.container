@@ -6,7 +6,8 @@ ConditionPathExists=/etc/piper/site.env
 [Container]
 Image=ghcr.io/teal-fm/piper:v0.3.0@sha256:5245cf593ef5622e6679376b9fe5f9b3b883d215d66810cfe53af3353d2fda6a
 ContainerName=piper
-Network=caddy.network
+# Manual rollback only. No ingress proxy joins this network by default.
+Network=piper-rollback.network
 Volume=piper-data:/db
 EnvironmentFile=/etc/piper/site.env
 EnvironmentFile=/etc/piper/credentials.env

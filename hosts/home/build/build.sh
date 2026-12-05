@@ -59,3 +59,9 @@ install -Dm0600 /ctx/system-connections/thread-vlan1.nmconnection \
 # NetworkManager. See README for details.
 install -Dm0644 /ctx/firewalld/zones/public.xml /etc/firewalld/zones/public.xml
 install -Dm0644 /ctx/firewalld/zones/FedoraServer.xml /etc/firewalld/zones/FedoraServer.xml
+
+# Ship a verified seed. Home Assistant needs no download on first boot.
+hacs=/usr/share/fleet/hacs
+install -Dm0755 /ctx/install-hacs "$hacs/install-hacs"
+curl -fsSL https://github.com/hacs/integration/releases/download/2.0.5/hacs.zip -o "$hacs/hacs.zip"
+echo "97be6b824a4f38e683728cc6dd72367f6b8bad0a43428b1b3b987a3087adf413  $hacs/hacs.zip" | sha256sum -c -

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Called only by trusted main jobs. The local candidate is single-platform.
+set -euo pipefail
+image=${1:?expected image repository}
+case $image in
+  ghcr.io/babariviere/home-os|ghcr.io/babariviere/forge-os|ghcr.io/babariviere/caddy) ;;
+  *) echo "Unexpected promotion target: $image" >&2; exit 1 ;;
+esac
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+podman push --digestfile "$work/digest" "$image:candidate"
+digest=$(<"$work/digest")
+[[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+ref="$image@$digest"
+cosign sign -y --sign-container-identity "$image:candidate" --key env://COSIGN_PRIVATE_KEY "$ref"
+unset COSIGN_PRIVATE_KEY
+cosign verify --key cosign.pub "$ref" >/dev/null
+
+# Gate the retag on the consumers' policy and attachment format. Signatures
+# already live at the digest-derived tag in this same repository.
+mkdir "$work/registries.d"
+cp common/root/usr/share/fleet/fleet.yaml "$work/registries.d/"
+scripts/fleet-promotion-policy "$PWD/cosign.pub" > "$work/policy.json"
+skopeo --policy "$work/policy.json" --registries.d "$work/registries.d" copy \
+  --remove-signatures --preserve-digests "docker://$ref" "docker://$image:latest"
+latest=$(skopeo inspect --raw "docker://$image:latest" | sha256sum)
+[[ sha256:${latest%% *} == "$digest" ]]
+echo "Promoted $ref to :latest" >> "$GITHUB_STEP_SUMMARY"

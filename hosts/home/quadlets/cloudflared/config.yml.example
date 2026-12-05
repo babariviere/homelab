@@ -5,15 +5,13 @@ credentials-file: /etc/cloudflared/creds.json
 # No inbound ports; cloudflared dials out to the Cloudflare edge.
 ingress:
   # libook, the shared library. Served by libook itself (it sets its own
-  # headers and rate limit), straight over the caddy network: Caddy's wildcard
+  # headers and rate limit), straight over the libook network: Caddy's wildcard
   # certificate is for example.org, and the tunnel needs no TLS inside.
   - hostname: library.example.org
     service: http://libook:8080
     originRequest:
       # The Kobo sync and uploads can be slow on a bad line.
       connectTimeout: 30s
-  - hostname: piper.example.org
-    service: http://piper:8080
   # Optional Home PDS. Use an exact name, not a wildcard.
   - hostname: pds.example.org
     service: http://tranquil-pds:3000

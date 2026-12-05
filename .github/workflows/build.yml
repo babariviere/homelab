@@ -27,7 +27,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: podman build --build-arg FLEET_ROLE=${{ matrix.role }} .
+      - run: tests/build-context
+      - if: matrix.role == 'home'
+        run: tests/home-ingress
+      - run: tests/fleet-trust
+      - if: matrix.role == 'home'
+        run: |
+          digest=$(scripts/home-caddy-digest --resolve-only)
+          echo "CADDY_DIGEST=$digest" >> "$GITHUB_ENV"
+      - run: podman build --build-arg CADDY_DIGEST --build-arg FLEET_ROLE=${{ matrix.role }} .
 
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -46,11 +54,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: sigstore/cosign-installer@cad07c2e89fa2edd6e2d7bab4c1aa38e53f76003
+        with:
+          cosign-release: v2.6.6  # simple-signing attachments for containers/image
+      - name: Verify Caddy before binding it to Home
+        if: matrix.role == 'home'
+        run: |
+          digest=$(scripts/home-caddy-digest --verify)
+          echo "CADDY_DIGEST=$digest" >> "$GITHUB_ENV"
+          echo "Home binds ghcr.io/babariviere/caddy@$digest" >> "$GITHUB_STEP_SUMMARY"
       - name: Build candidate
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$ROLE-os"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
-          podman build --format docker --build-arg FLEET_ROLE="$ROLE" \
+          podman build --format docker --build-arg CADDY_DIGEST --build-arg FLEET_ROLE="$ROLE" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image:candidate" .
       - uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7
@@ -61,8 +77,4 @@ jobs:
       - name: Publish and sign candidate digest
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
-        run: |
-          podman push --digestfile digest "$IMAGE:candidate"
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY "$IMAGE@$(cat digest)"
-          skopeo copy --preserve-digests "docker://$IMAGE@$(cat digest)" "docker://$IMAGE:latest"
-          echo "$IMAGE@$(cat digest)" >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/promote-fleet-image "$IMAGE"

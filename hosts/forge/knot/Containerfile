@@ -6,7 +6,9 @@ WORKDIR /src
 ENV RUSTFLAGS="-C linker=clang -C link-arg=-fuse-ld=mold"
 RUN git clone --depth 1 -b v1.20.1 https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is . && \
     test "$(git rev-parse HEAD)" = af4f4d69adfc252b6a06cf3394e37ddf6eb4a4e2
-RUN cargo build --locked --release --package knot-server -j 3 && strip target/release/knot-server
+COPY russh-0.63.patch /tmp/russh.patch
+RUN git apply /tmp/russh.patch && \
+    cargo build --locked --release --package knot-server -j 3 && strip target/release/knot-server
 
 FROM docker.io/library/debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git curl && \

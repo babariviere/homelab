@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Scan the compiled binary, including xcaddy plugins, without running it.
+set -euo pipefail
+tmp=$(mktemp -d)
+cid=
+cleanup() {
+  if [[ -n $cid ]]; then podman rm "$cid" >/dev/null; fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+cid=$(podman create --pull=never "${1:?expected local Caddy image}")
+podman cp "$cid:/usr/bin/caddy" "$tmp/caddy"
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 -mode=binary "$tmp/caddy"

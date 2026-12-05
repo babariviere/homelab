@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The CI policy needs no permissive transport fallbacks.
+set -euo pipefail
+filter="$(dirname "$0")/../common/root/usr/share/fleet/policy.jq"
+echo '{"default":[{"type":"reject"}]}' | jq -e --arg keyPath "${1:?public key path}" -f "$filter"

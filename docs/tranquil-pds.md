@@ -27,6 +27,26 @@ total, even on an unpatched PDS. There are no schema changes or extra ports.
 The [Containerfile](../Containerfile) contains the build instructions. The
 binary mounts read-only alongside the upstream entrypoint.
 
+### Server dependency review
+
+The Home build also [patches the server lockfile](../hosts/home/build/tranquil-security-lock.patch).
+The Linux default-feature dependency tree includes SMTP transport and TLS
+in `lettre`, `url`, and bundled SQLite in `libsqlite3-sys`. Tranquil uses
+`lettre` to send mail. The lock patch selects `lettre` 0.11.24 and `url`
+2.5.9 without changing the configured backends. It changes the mounted
+server binary, **not** the preloaded upstream image.
+
+SQLite remains pinned through SQLx. Home uses PostgreSQL, but the
+reference import code can read SQLite files. Do not import untrusted
+database/WAL pairs. Track [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html)
+until upstream ships a compatible fixed build. Check the actual feature
+tree on each source bump, after applying both patches:
+
+```bash
+cargo tree --locked -p tranquil-server -e normal --target x86_64-unknown-linux-gnu \
+  --prefix none --format '{p} features={f}' | grep -E '^(lettre|url|libsqlite3-sys) v' | sort -u
+```
+
 The initial rollout on the older Home image uses a local Quadlet drop-in,
 `30-live-frontend.conf`, to mount the UI and server at their upstream paths.
 On the new image, `FRONTEND_DIR` selects the image's copy instead. After

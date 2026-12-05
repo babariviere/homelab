@@ -13,7 +13,7 @@ Pod=paperless.pod
 Image=ghcr.io/paperless-ngx/paperless-ngx:latest
 ContainerName=paperless
 
-Environment=PAPERLESS_REDIS=redis://paperless-redis:6379
+Environment=PAPERLESS_REDIS=redis://127.0.0.1:6379
 Environment="PAPERLESS_FILENAME_FORMAT={{ created_year }}/{{ correspondent }}/{{ title }}"
 
 # Recent paperless-ngx makes PAPERLESS_SECRET_KEY mandatory (init-migrations

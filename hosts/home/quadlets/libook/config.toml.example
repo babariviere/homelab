@@ -35,6 +35,6 @@ max_bytes = 100000000
 [rate_limit]
 enabled = true
 requests_per_minute = 240
-# cloudflared reaches libook over the caddy network; Cloudflare's edge puts the
+# cloudflared reaches libook over the libook network; Cloudflare's edge puts the
 # visitor's address last in X-Forwarded-For.
 trusted_proxies = []

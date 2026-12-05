@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+# Only /config is writable host storage. Do not follow links in restored
+# configuration, or overwrite HACS after it has updated itself.
+cd /config
+if [ -L custom_components ]; then
+    echo 'Refusing symlinked /config/custom_components' >&2
+    exit 1
+fi
+mkdir -p custom_components
+cd custom_components
+if [ ! -e hacs ] && [ ! -L hacs ]; then
+    stage=$(mktemp -d .hacs.XXXXXXXX)
+    trap 'rm -rf -- "${stage:?}"' EXIT
+    python3 -m zipfile -e /run/fleet-hacs/hacs.zip "$stage"
+    test -s "$stage/manifest.json"
+    mv -T "$stage" hacs
+    trap - EXIT
+fi
+exec /init "$@"

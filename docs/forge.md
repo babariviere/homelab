@@ -6,17 +6,99 @@ signs each role's candidate digest before publishing the same digest as
 Keep the existing signing identity. Do not copy working trees or signing keys
 into the build context.
 
+## Update trust and legacy migration (both hosts)
+
+Protect the signing workflow before trusting unattended promotion. Require
+review on `main` (especially changes to workflows, the trust policy and
+`cosign.pub`), require passing checks, and restrict bypass and package-write
+access. The GitHub API reported `main.protected=false` and no matching branch
+rules on 2026-12-05. A workflow cannot enforce those repository settings.
+
+Main CI pushes a candidate, signs its registry digest with the existing key,
+and verifies it with the reviewed public key. Cosign 2.6.6 uses simple-signing
+attachments, not the Cosign 3 default bundle format. Skopeo must accept the
+signature under the same repository rule as the host before it copies the
+manifest to `:latest`. CI checks the resulting tag digest. A failed gate does
+not authorize a manual retag. Neither signature proves freedom from known
+vulnerabilities. The policy does not stop replay of older signed images.
+
+The OS ships a containers/image policy for the two OS repositories and
+Home Caddy only. It keeps existing Docker pull rules for unrelated images.
+The update service refuses a legacy origin without enforced verification,
+or a stale policy. Installing a new image alone does **not** convert an old
+bootc origin. Before publishing to the live tags, arrange a maintenance
+window and stop the old unattended timers. An old boot cannot enforce rules
+that it has not received yet.
+
+1. Keep console access, recovery media, the current booted and rollback
+   digests, SSH fingerprints, and backups. Record the tracked role and any
+   staged deployment with `bootc status --format json`. Stop
+   `bootc-fetch-apply-updates.timer` and wait for any active update service
+   to finish. Do not reboot into an unexpected staged deployment.
+2. Publish and verify the **signed Caddy candidate first**. Require the Home
+   release to bind `ghcr.io/babariviere/caddy@sha256:…` to that verified digest.
+   Do not release a Home OS image whose bound Quadlet still uses `:latest`.
+   bootc 1.17.1 can skip the pull when that name exists locally, even if it
+   names an older unsigned image. Advancing Caddy's tag alone does not update
+   a digest-bound Home release. Publish a new Home OS candidate for that.
+3. Bootstrap the policy **on the currently booted OS**, before switching.
+   Use a reviewed checkout and independently authenticate the public key's
+   fingerprint. As root, back up `/etc/containers` to protected storage. Check for local or root-user policy overrides,
+   registry mirrors and conflicting registries.d entries. Resolve conflicts;
+   do not relax an existing signature requirement. From the checkout:
+
+   ```bash
+   set -e
+   share=common/root/usr/share/fleet
+   policy=/etc/containers/policy.json
+   base=$policy
+   test -f "$base" || base=/usr/share/containers/policy.json
+   install -d /etc/containers/registries.d
+   tmp=$(mktemp /etc/containers/.fleet-policy.XXXXXX)
+   # The old deployment does not yet have the immutable /usr public key.
+   set -o pipefail
+   jq -e -f "$share/policy.jq" "$base" |
+     jq --arg pub "$(base64 -w0 cosign.pub)" '
+       .transports.docker |= with_entries(
+         if .value[0].keyPath == "/usr/share/fleet/cosign.pub"
+         then .value[0] |= (del(.keyPath) | .keyData=$pub) else . end)' >"$tmp"
+   "$share/check-registries" "$share/fleet.yaml" /etc/containers/registries.d
+   install -m0644 "$share/fleet.yaml" /etc/containers/registries.d/fleet.yaml
+   chmod 0644 "$tmp"
+   mv "$tmp" "$policy"
+   ```
+
+4. Resolve the intended role's `:latest` digest. Use the complete
+   `sha256:...` from the successful promotion summary and compare with
+   `skopeo inspect --raw docker://"$repo:latest" | sha256sum`, where
+   `repo=ghcr.io/babariviere/forge-os` (or `home-os`). As root, check
+   the actual policy with `podman pull --policy=always "$repo@$digest"`.
+   On Home, read the Caddy reference from the bound Quadlet in **that OS
+   candidate**, not from the current Caddy tag. Confirm it matches the
+   signed digest selected for that Home release, then run
+   `podman pull --policy=always "$caddy_ref"` under the host signature policy.
+   Stop if either check fails. Do not disable signature verification.
+5. Run `bootc switch --enforce-container-sigpolicy "$repo:latest"`. Compare
+   `.status.staged.image.imageDigest` to the verified digest. Check
+   `.spec.image.signature == "containerPolicy"` and the tracked image name.
+   **Do not reboot on a mismatch.** Review any tag change before staging
+   again. Reboot only during the approved window. Confirm the booted digest,
+   SSH access and application health. Compare the authenticated bootstrap
+   public key with `/usr/share/fleet/cosign.pub`. Then run
+   `/usr/libexec/fleet-install-trust` to replace the inline bootstrap key
+   with the immutable key path, preserving unrelated policy rules. Run `/usr/libexec/fleet-require-trust`
+   before enabling and starting `bootc-fetch-apply-updates.timer`. Check
+   the timer and service journal. If the guard fails, inspect the merged
+   policy, key, and origin. Never bypass it.
+6. If staging fails, stay on the running deployment with timers stopped.
+   If a boot fails, select the known-good deployment at the console or use
+   `bootc rollback` and reboot after checking the rollback entry. A legacy
+   rollback can also restore a legacy update path. Keep its timer stopped
+   and repeat bootstrap before resuming updates.
+
 ## Host replacement
-1. Keep a working console or recovery medium. Record the current image digest
-   and SSH host fingerprint.
-   Confirm from `bootc status` that the target is the host being replaced, not home.
-2. Resolve `ghcr.io/babariviere/forge-os:latest` and verify its digest using the trusted `cosign.pub`:
-   `cosign verify --key cosign.pub ghcr.io/babariviere/forge-os@sha256:<digest>`.
-   Confirm the same digest is readable from the target. Stop its workloads and
-   the old update timers. Run `bootc switch ghcr.io/babariviere/forge-os:latest`.
-   Check that the staged digest matches the verified digest before rebooting.
-   Reconnect, confirm the booted digest, and check that
-   `bootc-fetch-apply-updates.timer` is enabled and active.
+1. Confirm the target hostname and SSH fingerprint, not just its role label.
+2. Follow the trust migration above for the Forge repository.
 3. After booting the forge image, check LAN DNS,
    Tailscale, SSH, enabled local units, `podman ps -a`, volumes, secrets, and
    mounts. Remove only verified old service data and credentials. A switch
@@ -50,7 +132,7 @@ Quadlet is installed, run as root:
 
 ```bash
 install -d -m 0750 -o 1000 -g 1000 /var/lib/knot{,/repos,/ssh,/secrets,/lfs}
-podman pull atcr.io/tangled.org/knot:2
+podman pull "$(awk -F= '/^Image=/{print $2}' /usr/share/containers/systemd/knot.container)"
 systemctl daemon-reload && systemctl restart knot
 ```
 
@@ -61,9 +143,12 @@ env file and the previous backup staging copy
 can still contain the key. To roll back, restore the original env file
 (root-owned, mode 0600) before starting the old unit.
 
+For the release pin and how to obtain a patched build, see
+[Knot release review](../hosts/forge/maintenance.md#knot-release-review).
 If the registry denies access, **do not substitute an
-unreviewed image**. Authenticate to the registry or build the matching release
-from the [upstream recipe](https://tangled.org/tangled.org/knot-docker).
+unreviewed image**. Authentication grants pull access, not a security fix.
+For GHSA-35g8-35p8-c8fw, use the reviewed patched fallback or verify a
+fixed upstream build before rollout.
 Publish only the knot Git SSH port (2222), not admin SSH. Terminate TLS at a
 proxy on forge that forwards to 127.0.0.1:5555 and supports WebSockets and LFS
 upload sizes. A proxy on home cannot reach forge's loopback address. Check
@@ -124,6 +209,8 @@ repo-identity-preserving move between knots. A new copy has a new DID.
 
 ## Spindle and PDS
 The pinned flake in `hosts/forge/spindle/` builds a **separate NixOS VM**.
+See [Spindle maintenance](../hosts/forge/maintenance.md#spindle-maintenance)
+for the guest lock update and required site egress allowlist.
 The signing key is generated in the guest on first boot. Do not copy it into
 the flake. Keep admission closed. Allow up to two concurrent jobs.
 

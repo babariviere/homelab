@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# stdout is the immutable input for bootc-image-builder.
+set -euo pipefail
+repo=ghcr.io/babariviere/home-os
+hash=$(skopeo inspect --raw "docker://$repo:latest" | sha256sum)
+digest=sha256:${hash%% *}
+ref=$repo@$digest
+cosign verify --key cosign.pub --output json "$ref" |
+  jq -e --arg identity "$repo:candidate" --arg digest "$digest" '
+    any(.[]; .critical.identity["docker-reference"] == $identity and
+      .critical.image["docker-manifest-digest"] == $digest)' >/dev/null
+printf '%s\n' "$ref"

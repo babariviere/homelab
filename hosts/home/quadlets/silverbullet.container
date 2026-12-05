@@ -7,14 +7,15 @@ TimeoutStartSec=900
 StateDirectory=silverbullet
 
 [Container]
-Image=ghcr.io/silverbulletmd/silverbullet:3.0.0@sha256:02e9d68a240cda0d5f3ea08b81fad9fe84aff629d91ff4145230fdaea37cab6c
+Image=ghcr.io/silverbulletmd/silverbullet:3.0.1@sha256:c6604f0daef79a842bbee366abb843f88723c4b0504549078da56778a9d854b4
 ContainerName=silverbullet
 Environment=TZ=Europe/Paris
 # Ensure silverbullet doesn't create a user
 Environment=PUID=0
 
-PublishPort=3000:3000
-Volume=%S/silverbullet:/space:U,Z
+DropCapability=all
+NoNewPrivileges=true
+Volume=%S/silverbullet:/data:U,Z
 
 Network=caddy.network
 

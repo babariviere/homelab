@@ -5,6 +5,19 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+# Keep the Btrfs snapshot destination on /var, not a separate filesystem.
+StateDirectory=fleet-backup-work
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Snapshot and delete use ioctls on mounted directories, not disk devices.
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 CacheDirectory=fleet-restic
 Environment=RESTIC_CACHE_DIR=/var/cache/fleet-restic
 UMask=0077

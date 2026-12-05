@@ -135,11 +135,72 @@ all Home applications were saved.
    Record the snapshot ID and result, then remove the scratch data and
    secrets. Never publish a second instance with the same identity.
 
+## Check the sender sandbox before rollout
+
+Use a disposable bootc VM with the fleet disk layout. Keep the timer off.
+Outside the service, run `findmnt -n -o FSROOT /sysroot` and
+`findmnt -n -o FSROOT /var`. Expect `/root` and
+`/root/ostree/deploy/default/var`, respectively. In that VM only, add a
+runtime drop-in for `fleet-backup.service`:
+
+```ini
+[Service]
+EnvironmentFile=
+ExecStart=
+ExecStart=/usr/bin/findmnt -n -o FSROOT /sysroot
+ExecStart=/usr/bin/findmnt -n -o FSROOT /var
+ExecStart=/usr/bin/btrfs subvolume snapshot -r /sysroot /var/lib/fleet-backup-work/sandbox-probe
+ExecStart=/usr/bin/btrfs subvolume delete /var/lib/fleet-backup-work/sandbox-probe
+```
+
+Confirm `sandbox-probe` does not already exist. Start the unit once. Check
+that the journal shows the same two roots and the unit succeeds. Verify the
+probe is gone. This tests creation and cleanup through the writable state
+directory with `ProtectSystem=strict` and `PrivateDevices=yes` in effect.
+It does not contact a receiver or need credentials. Discard the VM.
+
+## Recovery drill (one snapshot per role)
+
+On an isolated recovery host, load the sender environment in a private root
+shell with tracing off. Use the escrowed repository password, not a copy
+from the machine being recovered. Use encrypted scratch storage with room
+for the selected restore. Allow access to the repository, but do not expose
+restored services or give them outbound network access.
+
+For a small first check, restore one staged file. Replace the scratch parent
+with the mount point of the encrypted scratch disk. Stop on any error:
+
+```bash
+set -euo pipefail
+umask 077
+case "$FLEET_ROLE" in
+    home)  item=/lib/fleet-backup-work/site/etc/caddy/Caddyfile ;;
+    forge) item=/lib/fleet-backup-work/site/etc/forge/Caddyfile ;;
+    *) exit 2 ;;
+esac
+restic snapshots --host "$FLEET_ROLE" --tag fleet
+read -rp "Snapshot ID from this list: " id
+[[ $id =~ ^[0-9a-f]{8,64}$ ]]
+target=$(mktemp -d /mnt/encrypted-scratch/fleet-drill.XXXXXXXX)
+restic check
+restic restore "$id" --include "$item" --target "$target" --verify
+test -s "$target$item"
+```
+
+Compare the restored file with a trusted copy from the snapshot date using
+`cmp -s`, without printing its contents. A config restore does not prove that
+an application can recover. Restore the required application paths from the
+**same ID** into a second empty directory. Open a known Paperless document
+on home or clone a restored Knot repo and check an LFS object's digest on
+forge. Follow the service-specific isolation and key instructions above.
+
+Record the role, repository location (no credentials), snapshot ID and time,
+restored item, comparison result, and elapsed recovery time. Remove the
+scratch data and credentials. Repeat after a storage or key change. Test the
+[off-site copy](offsite.md) separately, with the LAN repository unavailable.
+
 ## Verify and maintain
 
-- On the sender: `restic check`, then `restic restore latest --target <empty-dir>`.
-  Restore an application in an isolated environment. Check an actual document
-  on home and clone a restored knot repo with LFS on forge.
 - Check snapshot age, failed timers, and receiver disk space. Alert separately
   if a nightly run is missing. Test a restore after each storage layout change.
 - Do pruning with **separate local maintenance access** on the receiver, not

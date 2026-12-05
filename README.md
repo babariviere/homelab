@@ -31,14 +31,15 @@ URL at `/xrpc/_health` and spindle at `/_health`.
   firewall blocks new connections to forge, private networks, and the tailnet.
   Keep backup, signing, and deployment credentials out of CI workflows.
 - The weekly `forge-update-review.timer` **reports**, but does not deploy,
-  changes to the Forge OS image, Knot 2's amd64 digest, and the spindle
+  changes to the Forge OS image, Knot's release index digest, and the spindle
   source release. Read `journalctl -u forge-update-review.service` on forge.
   A matching digest is not a vulnerability scan.
 
 See the [forge runbook](docs/forge.md) for deployment and repository migration.
 
-Both hosts track their role's `:latest` OS image. CI promotes the signed
-digest to that tag. The bootc update timer fetches new images and reboots
+Both hosts track their role's `:latest` OS image. CI verifies the signed
+digest before promoting it. Enable host-side verification using the
+[trust migration instructions](docs/forge.md) before resuming automatic updates. The bootc update timer fetches new images and reboots
 the host to apply them. This does not change application image pins.
 
 ## Backups
@@ -73,8 +74,13 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 
 - The OS image is built via GitHub Actions and pushed to `ghcr.io/babariviere/home-os`
 - The server runs `bootc-fetch-apply-updates` to automatically pull and apply OS updates
-- Container images are kept up to date via `podman-auto-update`
-- Each service group has its own isolated Podman network, bridged to Caddy for reverse proxy access
+- Only Quadlets with a rolling registry tag and `AutoUpdate=registry` advance via Podman.
+- Caddy is a bootc-bound image. Its daily CI job rebuilds the checked-in
+  versions. Home CI binds a verified Caddy digest into the OS image so bootc
+  cannot reuse a cached `:latest`. Review both base pins together to upgrade it.
+  Check the [Renovate dashboard](https://github.com/babariviere/homelab/issues/5)
+  for pending digests.
+- Caddy and cloudflared join separate networks for their configured backends
 - TLS certificates are provisioned automatically by Caddy using Cloudflare DNS-01 challenges
 
 Read Home Assistant logs with `podman logs --tail 100 homeassistant`.
@@ -106,27 +112,26 @@ NetworkManager:
 - `enp1s0` (Servers VLAN) -> zone `public`
 - `enp1s0.1` (Default VLAN) -> zone `FedoraServer` (set in the keyfile)
 
-Home Assistant's HomeKit Bridge advertises on `enp1s0` and needs
-mDNS plus its HAP ports open. Both zones open `mdns` and `21063-21080/tcp` (the
-HomeKit Bridge is on `21064`, camera accessories on `21066`-`21068`; the range
-leaves headroom for more bridge instances). The `public` zone also carries the
-published service ports (Caddy-fronted `8000`/`3000`).
+Both zones allow DHCPv6 client traffic, mDNS, and HomeKit Bridge ports
+(`21063-21080/tcp`). Only the Servers VLAN zone also allows SSH and
+Syncthing sync traffic. Neither zone opens Cockpit or the Syncthing GUI.
 
-Note there is no host firewall restricting the Default-VLAN leg (`enp1s0.1`) itself,
-so the host is reachable from the Default VLAN. Locking that down is a future
-improvement.
+Paperless and SilverBullet do not publish host ports. Use their Caddy
+hostnames instead of connecting directly to ports 8000 and 3000.
 
 ### Home remote access
 
-Private services are reachable on the LAN and over Tailscale. The router
-forwards no inbound ports to the home host. Caddy uses Cloudflare DNS-01.
-Map libook, Piper, and (when provisioned) the PDS by exact hostname in
-the private tunnel configuration. Leave the final 404 rule in place.
-Store tunnel credentials in the `cloudflared-creds` Podman secret.
+Private services are reachable on the LAN and over Tailscale. Keep WAN forwarding to the Home host disabled. Caddy uses Cloudflare DNS-01.
+Map libook and the optional PDS by exact hostname in the private tunnel
+configuration. Keep the final 404 rule and store tunnel credentials in the
+`cloudflared-creds` Podman secret. Piper has no default route through
+either proxy. See the [Home ingress upgrade checks](hosts/home/INGRESS.md)
+before changing host-local routes or firewall rules.
 
 ## Building
 
-Requires [just](https://just.systems/) and Podman.
+Requires [just](https://just.systems/) and Podman. Home also needs Skopeo
+and Cosign to resolve and verify the published Caddy digest.
 
 ```bash
 just build

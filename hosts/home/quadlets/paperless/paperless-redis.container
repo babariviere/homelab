@@ -9,6 +9,7 @@ TimeoutStartSec=900
 Pod=paperless.pod
 Image=docker.io/library/redis:8-alpine
 ContainerName=paperless-redis
+Exec=redis-server --bind 127.0.0.1
 
 Volume=paperless-redis:/data:U,Z
 

@@ -1,5 +1,8 @@
 # Piper: Spotify to teal.fm
 
+Piper is a manual rollback service. It has no default ingress. See the
+[rollback network instructions](../hosts/home/INGRESS.md) before enabling it.
+
 ## Before upgrading an existing home host
 
 Before starting the new unit, migrate the **existing** values to the

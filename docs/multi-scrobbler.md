@@ -21,6 +21,7 @@ Keep dashboard state in `/var/lib/multi-scrobbler`.
 
 1. Pause playback. Stop Multi-Scrobbler before starting Piper.
 2. To keep the rollback across boots, mask `multi-scrobbler.service`.
+   For interactive authorization, [restore the rollback proxy route](../hosts/home/INGRESS.md) first.
    Unmask `piper.service` on Home, then start it. The image's Piper
    unit is manual-only; for an extended rollback add a local Quadlet
    install target for Piper. Keep its credentials, callback and volume.

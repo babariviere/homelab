@@ -8,6 +8,18 @@
 
   "packageRules": [
     {
+      // The OS build resolves, verifies and binds the digest. Keep the source tag.
+      "matchFileNames": ["hosts/home/quadlets/caddy/caddy.container"],
+      "matchPackageNames": ["ghcr.io/babariviere/caddy"],
+      "enabled": false,
+    },
+    {
+      "matchFileNames": ["hosts/home/quadlets/caddy/Containerfile"],
+      "matchPackageNames": ["docker.io/library/caddy"],
+      "groupName": "Home Caddy base images",
+      "prPriority": 10,
+    },
+    {
       "automerge": true,
       "matchUpdateTypes": ["pin", "pinDigest"]
     },

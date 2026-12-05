@@ -1,8 +1,16 @@
-FROM docker.io/library/caddy:2.11-builder@sha256:549145c9eec36a1bab75cd918fb6fd571f993248fd2807c0d2d6f71f5c2c20cd AS builder
+FROM docker.io/library/caddy:2.11.9-builder@sha256:cda07fe9d82728c7ac44d844306d435e98131423dc7b114f05a8a8ecfff94707 AS builder
 
-RUN xcaddy build \
-    --with github.com/caddy-dns/cloudflare
+# Security pins for Caddy 2.11.9. Revisit when updating Caddy.
+# sdk/log pulls in the matching patched OpenTelemetry core, SDK and trace.
+RUN xcaddy build "${CADDY_VERSION:?}" --output /usr/bin/caddy \
+    --with github.com/caddy-dns/cloudflare@v0.2.4 \
+    --replace golang.org/x/net=golang.org/x/net@v0.63.0 \
+    --replace golang.org/x/crypto=golang.org/x/crypto@v0.60.0 \
+    --replace github.com/klauspost/compress@v1.20.1=github.com/klauspost/compress@v1.20.2 \
+    --replace go.opentelemetry.io/otel/sdk/log@v0.22.0=go.opentelemetry.io/otel/sdk/log@v1.47.0
 
-FROM docker.io/library/caddy:2.11@sha256:a37f23598c7043990040390a768ad79a3a35691d207017911e247e58ef254ce0
+FROM docker.io/library/caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+RUN test "$(caddy version | cut -d' ' -f1)" = "${CADDY_VERSION:?}" && \
+    caddy list-modules | grep -Fx dns.providers.cloudflare
