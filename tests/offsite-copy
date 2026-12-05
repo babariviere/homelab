@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Two disposable HTTPS receivers on loopback. Never load host configuration.
+set -euo pipefail
+umask 077
+copy=$(realpath common/root/usr/libexec/fleet/offsite-copy)
+image=$(sed -n 's/^Image=//p' common/root/usr/share/containers/systemd/fleet-receiver.container)
+tmp=$(mktemp -d)
+ids=()
+cleanup() {
+    if (( ${#ids[@]} )); then podman rm -f "${ids[@]}" >/dev/null; fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+cd "$tmp"
+for var in ${!RESTIC_@}; do unset "$var"; done
+export RESTIC_CACERT=$tmp/receivers.pem RESTIC_CACHE_DIR=$tmp/cache FLEET_ROLE=home
+for side in lan offsite; do
+    openssl rand -hex 32 > "$side.pass"
+    transport=$(openssl rand -hex 18)
+    printf '%s\n' "$transport" | podman run --rm -i --entrypoint htpasswd "$image" -niB home > "$side.users"
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$side" -addext 'subjectAltName=IP:127.0.0.1' \
+        -keyout "$side.key" -out "$side.crt" >/dev/null 2>&1
+    cat "$side.crt" >> "$RESTIC_CACERT"
+    ids+=("$(podman run -d --rm -p 127.0.0.1::8000 -v "$tmp/$side.users:/auth:ro,Z" \
+        -v "$tmp/$side.crt:/cert:ro,Z" -v "$tmp/$side.key:/key:ro,Z" -e PASSWORD_FILE=/auth \
+        -e 'OPTIONS=--append-only --private-repos --tls --tls-cert /cert --tls-key /key' "$image")")
+    port=$(podman port "${ids[-1]}" 8000/tcp)
+    printf 'rest:https://home:%s@%s/home/\n' "$transport" "$port" > "$side.url"
+done
+export RESTIC_REPOSITORY_FILE=$tmp/lan.url RESTIC_PASSWORD_FILE=$tmp/lan.pass
+restic init
+echo 'off-site recovery fixture' > fixture
+restic backup --host other --tag fleet fixture
+restic backup --host home --tag other fixture
+export RESTIC_FROM_REPOSITORY_FILE=$RESTIC_REPOSITORY_FILE RESTIC_FROM_PASSWORD_FILE=$RESTIC_PASSWORD_FILE
+export RESTIC_REPOSITORY_FILE=$tmp/offsite.url RESTIC_PASSWORD_FILE=$tmp/offsite.pass
+restic init --copy-chunker-params
+if "$copy"; then echo 'Empty selection passed freshness check' >&2; exit 1; fi
+RESTIC_REPOSITORY_FILE=$tmp/lan.url RESTIC_PASSWORD_FILE=$tmp/lan.pass restic backup --host home --tag fleet fixture
+"$copy"
+"$copy" # no duplicate snapshot
+restic snapshots --json | jq -e 'length == 1 and .[0].hostname == "home" and .[0].tags == ["fleet"]'
+restic restore latest --target "$tmp/restore"
+cmp fixture "$tmp/restore/fixture"
+echo 'Off-site role filtering, copy and isolated restore passed.'

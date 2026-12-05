@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Exercise the packaged receiver without host networking, persistent data or restores.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unit=${1:-hosts/home/quadlets/fleet-tailnet/fleet-tailnet-receiver.container}
+image=$(awk -F= '/^Image=/{print $2}' "$unit")
+tmp=$(mktemp -d)
+trap 'rm -rf -- "${tmp:?}"' EXIT
+cp "$(dirname "$unit")/receiver-start.sh" "$tmp/"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=fixture \
+    -keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2>/dev/null
+
+podman run --pull=never --rm --network none --cap-add=NET_ADMIN \
+    -v "$tmp:/config:Z" "$image" sh -eu -c '
+reject() {
+    # Timeout makes a regression to a wildcard listener fail instead of hanging.
+    if timeout 3 sh /config/receiver-start.sh >/tmp/output 2>&1 ||
+       grep -q "start server on" /tmp/output; then
+        echo "Unexpected start: $1" >&2
+        exit 1
+    fi
+}
+htpasswd -Bbc /config/htpasswd home fixture
+echo 900000 >/config/max-size
+reject "missing tailscale0"
+ip link add tailscale0 type dummy
+ip link set tailscale0 up
+reject "no IPv4"
+ip addr add 100.64.0.10/32 dev tailscale0
+ip addr add 100.64.0.11/32 dev tailscale0
+reject "ambiguous IPv4"
+ip addr del 100.64.0.11/32 dev tailscale0
+echo 0 >/config/max-size
+reject "zero limit"
+rm /config/max-size
+reject "missing limit"
+echo 900000 >/config/max-size
+timeout 2 sh /config/receiver-start.sh >/tmp/output 2>&1 || :
+grep -Fx "start server on 100.64.0.10:8586" /tmp/output
+grep -Fx "Authentication enabled" /tmp/output
+grep -Fx "Private repositories enabled" /tmp/output
+grep -Fx "Append only mode enabled" /tmp/output
+grep -F "TLS enabled," /tmp/output
+'

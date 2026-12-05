@@ -45,6 +45,7 @@ persistent disk. The spindle recovery drill checked SQLite integrity and
 matched the restored signing key to the live public DID, without stopping CI.
 Keep an off-site copy and escrow the recovery passwords separately.
 See [peer backups and restore procedures](docs/backups.md).
+For a third copy at another site, see [off-site backups](docs/offsite.md).
 
 ## Home services
 

@@ -1,0 +1,23 @@
+#!/usr/bin/bash
+# Copy completed LAN snapshots only. No live application paths or pruning.
+set -euo pipefail
+umask 077
+case "${FLEET_ROLE:?}" in home|forge) ;; *) exit 2 ;; esac
+# The root-only URL files carry separate REST credentials for each receiver.
+# Do not print their contents or put them on a command line.
+src=$(<"${RESTIC_FROM_REPOSITORY_FILE:?}")
+dst=$(<"${RESTIC_REPOSITORY_FILE:?}")
+[[ $src == rest:https://*/"$FLEET_ROLE"/ && $dst == rest:https://*/"$FLEET_ROLE"/ && $src != "$dst" ]] || {
+    echo 'Expected distinct HTTPS repositories for this role' >&2
+    exit 2
+}
+filter=(--host "$FLEET_ROLE" --tag fleet)
+restic copy "${filter[@]}"
+
+# An empty selection or an old LAN backup can yield a successful no-op copy.
+latest=$(restic snapshots "${filter[@]}" --group-by host --latest 1 --json |
+    jq -er '.[0].snapshots[0].time // error("No off-site snapshot for this role")')
+stamp=$(date -d "$latest" +%s)
+age=$(( $(date +%s) - stamp ))
+(( age >= -300 && age < 36*3600 )) || { echo "Stale off-site snapshot: $latest" >&2; exit 1; }
+echo "Latest off-site $FLEET_ROLE snapshot: $latest"

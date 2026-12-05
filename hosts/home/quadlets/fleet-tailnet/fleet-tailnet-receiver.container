@@ -1,0 +1,26 @@
+[Unit]
+Description=Append-only tailnet backup receiver
+Wants=tailscaled.service
+After=tailscaled.service
+ConditionPathExists=/etc/fleet-tailnet-receiver/enabled
+RequiresMountsFor=/var/mnt/fleet-tailnet
+ConditionPathIsMountPoint=/var/mnt/fleet-tailnet
+ConditionPathIsDirectory=/var/mnt/fleet-tailnet/repos
+
+[Container]
+Image=docker.io/restic/rest-server:0.15.0@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+Network=host
+Exec=/bin/sh /receiver-start.sh
+Volume=./receiver-start.sh:/receiver-start.sh:ro
+Volume=/etc/fleet-tailnet-receiver:/config:ro,Z
+Volume=/var/mnt/fleet-tailnet/repos:/data:Z
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+
+[Service]
+Restart=on-failure
+RestartSec=30s
+
+[Install]
+WantedBy=multi-user.target

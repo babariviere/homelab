@@ -1,0 +1,18 @@
+[Unit]
+Description=Copy completed peer backups to the off-site repository
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service fleet-backup.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/fleet-offsite/copy.env
+CacheDirectory=fleet-offsite-restic
+Environment=RESTIC_CACHE_DIR=/var/cache/fleet-offsite-restic
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ExecStart=/usr/libexec/fleet/offsite-copy

@@ -1,0 +1,2 @@
+# Provision both repositories and verify recovery before scheduling copies.
+disable fleet-offsite-copy.timer
