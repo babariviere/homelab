@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
       - uses: sigstore/cosign-installer@cad07c2e89fa2edd6e2d7bab4c1aa38e53f76003
         with:
-          cosign-release: v2.6.6  # simple-signing attachments for containers/image
+          cosign-release: v3.1.6  # simple-signing attachments for containers/image
       - name: Verify Caddy before binding it to Home
         if: matrix.role == 'home'
         run: |
