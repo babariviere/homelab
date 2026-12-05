@@ -31,11 +31,15 @@ URL at `/xrpc/_health` and spindle at `/_health`.
   firewall blocks new connections to forge, private networks, and the tailnet.
   Keep backup, signing, and deployment credentials out of CI workflows.
 - The weekly `forge-update-review.timer` **reports**, but does not deploy,
-  changes to the forge candidate image, Knot 2's amd64 digest, and the spindle
+  changes to the Forge OS image, Knot 2's amd64 digest, and the spindle
   source release. Read `journalctl -u forge-update-review.service` on forge.
   A matching digest is not a vulnerability scan.
 
 See the [forge runbook](docs/forge.md) for deployment and repository migration.
+
+Both hosts track their role's `:latest` OS image. CI promotes the signed
+digest to that tag. The bootc update timer fetches new images and reboots
+the host to apply them. This does not change application image pins.
 
 ## Backups
 

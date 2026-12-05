@@ -1,10 +1,8 @@
 # Forge cutover
 The root Containerfile defaults to home for compatibility. `just build-forge`
-selects the forge stage. Neither role uses the previous host’s private tree. CI publishes
-signed `:candidate` images, not `:latest`, until promotion. During this window
-home still tracks its existing production tag; **it won't get new OS builds on
-that tag**. After checking the home candidate in a VM, promote its verified
-manifest by digest to the existing home-os:latest and resume publishing that tag.
+selects the forge stage. Neither role uses the previous host’s private tree. CI
+signs each role's candidate digest before publishing the same digest as
+`:latest`. Both hosts track their role's `:latest` tag for automatic updates.
 Keep the existing signing identity. Do not copy working trees or signing keys
 into the build context.
 
@@ -12,13 +10,13 @@ into the build context.
 1. Keep a working console or recovery medium. Record the current image digest
    and SSH host fingerprint.
    Confirm from `bootc status` that the target is the host being replaced, not home.
-2. Verify the forge candidate using the trusted `cosign.pub`:
+2. Resolve `ghcr.io/babariviere/forge-os:latest` and verify its digest using the trusted `cosign.pub`:
    `cosign verify --key cosign.pub ghcr.io/babariviere/forge-os@sha256:<digest>`.
    Confirm the same digest is readable from the target. Stop its workloads and
-   the old update timers. Stage the **verified digest** with
-   `bootc switch ghcr.io/babariviere/forge-os@sha256:<digest>`. Check the
-   staged deployment, reboot, reconnect, and confirm the booted digest.
-   A digest is intentionally pinned; future updates require another verified switch.
+   the old update timers. Run `bootc switch ghcr.io/babariviere/forge-os:latest`.
+   Check that the staged digest matches the verified digest before rebooting.
+   Reconnect, confirm the booted digest, and check that
+   `bootc-fetch-apply-updates.timer` is enabled and active.
 3. After booting the forge image, check LAN DNS,
    Tailscale, SSH, enabled local units, `podman ps -a`, volumes, secrets, and
    mounts. Remove only verified old service data and credentials. A switch

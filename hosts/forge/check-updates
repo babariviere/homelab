@@ -6,8 +6,8 @@ compare() {
     else printf '%s: review update: %s -> %s\n' "$1" "$2" "$3"; fi
 }
 os=$(bootc status --json | jq -er .status.booted.image.imageDigest)
-candidate=$(skopeo inspect --format '{{.Digest}}' docker://ghcr.io/babariviere/forge-os:candidate)
-compare forge-os "$os" "$candidate"
+latest=$(skopeo inspect --format '{{.Digest}}' docker://ghcr.io/babariviere/forge-os:latest)
+compare forge-os "$os" "$latest"
 
 knot=$(podman inspect systemd-knot --format '{{.ImageName}}')
 manifest=$(skopeo inspect --raw docker://atcr.io/tangled.org/knot:2)

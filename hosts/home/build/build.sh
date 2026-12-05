@@ -28,7 +28,6 @@ install -Dm0644 /ctx/sysusers/containers.conf /usr/lib/sysusers.d/containers.con
 
 systemctl enable podman.socket
 systemctl enable podman-auto-update.timer
-systemctl enable bootc-fetch-apply-updates.timer
 systemctl enable cockpit.service
 
 # Performance Co-Pilot: pcp-zeroconf ships in the base image and auto-enables

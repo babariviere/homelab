@@ -64,4 +64,5 @@ jobs:
         run: |
           podman push --digestfile digest "$IMAGE:candidate"
           cosign sign -y --key env://COSIGN_PRIVATE_KEY "$IMAGE@$(cat digest)"
+          skopeo copy --preserve-digests "docker://$IMAGE@$(cat digest)" "docker://$IMAGE:latest"
           echo "$IMAGE@$(cat digest)" >> "$GITHUB_STEP_SUMMARY"

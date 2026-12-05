@@ -38,7 +38,7 @@ COPY common/root/usr /usr
 RUN --mount=type=cache,dst=/var/cache --mount=type=tmpfs,dst=/tmp \
     --mount=type=tmpfs,dst=/var/log --mount=type=tmpfs,dst=/var/lib/dnf \
     dnf5 install -y restic htop tuned && \
-    systemctl enable tailscaled.service tuned.service fleet-image-clean.timer
+    systemctl enable tailscaled.service tuned.service fleet-image-clean.timer bootc-fetch-apply-updates.timer
 
 FROM fleet AS forge
 COPY hosts/forge/quadlets /usr/share/containers/systemd
@@ -46,8 +46,6 @@ COPY hosts/forge/Caddyfile /etc/forge/Caddyfile
 COPY hosts/forge/forge-build-clean /etc/forge/forge-build-clean
 COPY hosts/forge/forge-build-clean.service hosts/forge/forge-build-clean.timer /usr/lib/systemd/system/
 RUN systemctl enable forge-build-clean.timer
-# Updates are staged by the operator. Do not inherit home's reboot policy.
-RUN systemctl disable bootc-fetch-apply-updates.timer
 
 FROM fleet AS home
 COPY --from=tranquil-server /tmp/tranquil-pds /usr/libexec/tranquil-pds/tranquil-pds
