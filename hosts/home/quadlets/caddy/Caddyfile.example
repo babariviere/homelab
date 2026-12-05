@@ -30,3 +30,18 @@
 		respond 404
 	}
 }
+
+# Container-only listener. Reuse the wildcard certificate from port 443.
+https://:8443 {
+	@pds host pds.example.org
+	handle @pds {
+		reverse_proxy tranquil-pds:3000 {
+			transport http {
+				response_header_timeout 10m
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

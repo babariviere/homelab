@@ -17,6 +17,31 @@ The Quadlet reads `SPOTIFY_CLIENT_ID` from the root-owned, mode-0600
 password in `multi-scrobbler-atproto`. Do not use the account password.
 Keep dashboard state in `/var/lib/multi-scrobbler`.
 
+## Local PDS route
+
+On Home, add the port 8443 listener from the
+[example Caddyfile](../hosts/home/quadlets/caddy/Caddyfile.example) to
+`/etc/caddy/Caddyfile`. Use the real PDS hostname in its host matcher.
+Caddy serves its existing wildcard certificate and forwards to
+`tranquil-pds:3000`. Do not publish port 8443 or change public DNS.
+The public PDS endpoint still uses the tunnel.
+
+The Node preload in `/etc/multi-scrobbler/local-pds.cjs` routes requests
+for the exact PDS origin to `caddy:8443`. It keeps the original Host and
+verifies the certificate for the PDS hostname. Spotify, identity discovery
+and other origins keep their normal routes. Both the client and proxy
+allow ten minutes for response headers: Tranquil can take several minutes
+to produce the first byte of a full repository archive.
+
+After updating Caddy or Multi-Scrobbler, run `sudo tests/home-local-pds`
+on Home. For an end-to-end check, look for `Sync complete` for both Teal
+and Rocksky after a full mirror pass. Do not start a play import.
+
+To revert the route, clear `NODE_OPTIONS` in a later Multi-Scrobbler
+Quadlet drop-in, run `systemctl daemon-reload` and restart only
+`multi-scrobbler.service`. This restores the public route. It does not
+delete play history or change either writer.
+
 ## Rollback
 
 1. Pause playback. Stop Multi-Scrobbler before starting Piper.

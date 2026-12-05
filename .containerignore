@@ -41,8 +41,10 @@
 !hosts/home/build/sysusers/containers.conf
 !hosts/home/build/tranquil-collection-counts.patch
 !hosts/home/build/tranquil-security-lock.patch
+!hosts/home/local-pds.cjs
 !hosts/home/quadlets/caddy/Caddyfile.example
 !hosts/home/quadlets/caddy/caddy.container
+!hosts/home/quadlets/caddy/caddy.container.d/40-local-pds.conf
 !hosts/home/quadlets/caddy/caddy.network
 !hosts/home/quadlets/cloudflared/cloudflared.container
 !hosts/home/quadlets/cloudflared/config.yml.example
@@ -56,6 +58,7 @@
 !hosts/home/quadlets/libook/libook.pod
 !hosts/home/quadlets/matter-server.container
 !hosts/home/quadlets/multi-scrobbler/multi-scrobbler.container
+!hosts/home/quadlets/multi-scrobbler/multi-scrobbler.container.d/40-local-pds.conf
 !hosts/home/quadlets/multi-scrobbler/multi-scrobbler.network
 !hosts/home/quadlets/paperless/paperless-redis.container
 !hosts/home/quadlets/paperless/paperless-redis.volume

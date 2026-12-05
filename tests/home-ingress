@@ -15,11 +15,12 @@ def values(file, key):
 members = {}
 published = {}
 for unit in [*q.rglob("*.container"), *q.rglob("*.pod")]:
-    for net in values(unit, "Network"):
+    parts = [unit, *unit.with_suffix(unit.suffix + ".d").glob("*.conf")]
+    for net in (v for part in parts for v in values(part, "Network")):
         if net.endswith(".network"):
             assert list(q.rglob(net)), net
             members.setdefault(net, set()).add(unit.stem)
-    if ports := values(unit, "PublishPort"):
+    if ports := [v for part in parts for v in values(part, "PublishPort")]:
         published[unit.stem] = ports
 
 assert published == {"caddy": ["80:80", "443:443", "443:443/udp"],
@@ -30,7 +31,9 @@ for net, expected in {
     "suwayomi-ingress": {"caddy", "suwayomi"},
     "suwayomi": {"suwayomi", "libook"},
     "libook": {"libook", "cloudflared"},
-    "tranquil-ingress": {"tranquil-pds", "cloudflared"},
+    "multi-scrobbler": {"multi-scrobbler", "caddy"},
+    "tranquil-ingress": {"tranquil-pds", "cloudflared", "caddy"},
+    "tranquil-db": {"tranquil-pds", "tranquil-db"},
     "piper-rollback": {"piper"},
 }.items():
     assert members[net + ".network"] == expected, net
