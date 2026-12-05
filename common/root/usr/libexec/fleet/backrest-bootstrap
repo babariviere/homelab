@@ -1,0 +1,47 @@
+#!/bin/bash
+# First provision only, as root. Never trace sender credentials.
+set +x
+set -euo pipefail
+umask 077
+[[ $EUID == 0 && ! -e /etc/backrest && ! -e /var/lib/backrest ]]
+set -a
+# The operator provisions this credential file on the host, outside the checkout.
+# shellcheck disable=SC1091
+source /etc/fleet-backup/client.env
+set +a
+[[ $FLEET_ROLE == home || $FLEET_ROLE == forge ]]
+[[ $RESTIC_REST_USERNAME == "$FLEET_ROLE" && $RESTIC_REPOSITORY == rest:https://*/"$FLEET_ROLE"/ ]]
+export GUID
+GUID=$(restic cat config | jq -er '.id | select(test("^[0-9a-f]{64}$"))')
+restic snapshots --json | jq -e 'length > 0' >/dev/null
+mkdir /etc/backrest /var/lib/backrest
+mkdir /etc/backrest/{sender,config} /var/lib/backrest/{data,cache,restore}
+install -m600 "$RESTIC_CACERT" /etc/backrest/sender/peer.crt
+install -m600 "$RESTIC_PASSWORD_FILE" /etc/backrest/sender/password
+python3 - <<'PY'
+import base64, ctypes, json, os, secrets
+from pathlib import Path
+
+# libxcrypt supplies bcrypt on the host. Keep plaintext out of argv.
+crypt = ctypes.CDLL("libcrypt.so.2")
+crypt.crypt_gensalt.restype = crypt.crypt.restype = ctypes.c_char_p
+password = secrets.token_urlsafe(36)
+salt = crypt.crypt_gensalt(b"$2b$", 12, None, 0)
+assert salt and salt.startswith(b"$2b$12$")
+hashed = crypt.crypt(password.encode(), salt)
+assert hashed and hashed.startswith(salt) and len(hashed) == 60
+Path("/etc/backrest/admin-password").write_text(password + "\n")
+
+e = os.environ
+disabled = {"schedule": {"disabled": True}}
+repo = dict(id=e["FLEET_ROLE"], guid=e["GUID"], uri=e["RESTIC_REPOSITORY"],
+            autoInitialize=False, autoUnlock=False,
+            prunePolicy=disabled, checkPolicy=disabled, forgetPolicy=disabled,
+            env=["RESTIC_CACERT=/sender/peer.crt", "RESTIC_PASSWORD_FILE=/sender/password",
+                 "RESTIC_REST_USERNAME=" + e["RESTIC_REST_USERNAME"],
+                 "RESTIC_REST_PASSWORD=" + e["RESTIC_REST_PASSWORD"]])
+user = dict(name="admin", passwordBcrypt=base64.b64encode(hashed).decode())
+config = dict(version=6, instance=e["FLEET_ROLE"], repos=[repo], plans=[],
+              auth=dict(disabled=False, users=[user]))
+Path("/etc/backrest/config/config.json").write_text(json.dumps(config) + "\n")
+PY

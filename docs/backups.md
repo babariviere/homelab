@@ -144,3 +144,30 @@ all Home applications were saved.
   dry run before deleting snapshots. Keep a third encrypted copy off-site.
 - Local fixture test (no hosts or real credentials): `tests/backup-roundtrip`.
   It exercises both usernames, checks restored bytes, and tests deletion denial.
+
+## Optional Backrest recovery console
+
+Both images include the same digest-pinned Backrest Quadlet. Before first
+start, confirm the sender uses its own append-only account and the local
+port is free. Run `/usr/libexec/fleet/backrest-bootstrap` as root. It
+requires an existing repository with snapshots and refuses existing state.
+It copies sender credentials; refresh these private copies after rotation.
+Retrieve the local admin password from `/etc/backrest/admin-password`
+as root. Never share it or add it to the checkout.
+
+Start `backrest.service`. Check that anonymous requests to
+`/v1.Backrest/GetConfig` return 401 and the admin can list snapshots.
+Check `ss -lnt` and `tailscale serve status`. Choose an unused HTTPS
+port, then run `tailscale serve --bg --https=<port> http://127.0.0.1:9898`.
+Verify TLS from the tailnet and confirm `tailscale funnel status` shows
+tailnet only. Remove only this route with `tailscale serve --https=<port> off`.
+
+Restore only to a new directory under `/restore` (host:
+`/var/lib/backrest/restore`). Leave plans and maintenance disabled.
+The existing sender owns the backup schedule. Admin access is not read-only.
+
+Open the repository in Backrest's sidebar to browse snapshots created by
+the sender. If the list is stale, click **Index Snapshots**. This refreshes
+Backrest's local catalog without creating a backup or changing retention.
+Ship Quadlets in `/usr/share/containers/systemd`. For a live rollout before
+the image update, use `/run/containers/systemd`, never `/etc`.
