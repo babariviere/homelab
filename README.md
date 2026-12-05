@@ -90,7 +90,7 @@ Configure Home Assistant's trusted proxies in its host-local state.
 ### Firewall
 
 firewalld is active and its zone definitions are baked into the image
-(`build_files/firewalld/zones/*.xml`, installed by `build_files/build.sh`), so the
+(`hosts/home/build/firewalld/zones/*.xml`, installed by `hosts/home/build/build.sh`), so the
 host firewall is reproducible on reprovision. Interface-to-zone mapping is done by
 NetworkManager:
 

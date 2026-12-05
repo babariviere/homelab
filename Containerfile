@@ -1,6 +1,6 @@
 ARG FLEET_ROLE=home
 FROM scratch AS ctx
-COPY build_files /
+COPY hosts/home/build /
 
 FROM ghcr.io/ublue-os/ucore:stable AS fleet
 COPY common/root/usr /usr
@@ -11,7 +11,6 @@ RUN --mount=type=cache,dst=/var/cache --mount=type=tmpfs,dst=/tmp \
 
 FROM fleet AS forge
 COPY hosts/forge/quadlets /usr/share/containers/systemd
-COPY hosts/forge/spindle/spindle-vm.container hosts/forge/spindle/spindle-vm.network /usr/share/containers/systemd/
 COPY hosts/forge/Caddyfile /etc/forge/Caddyfile
 # Updates are staged by the operator. Do not inherit home's reboot policy.
 RUN systemctl disable bootc-fetch-apply-updates.timer
