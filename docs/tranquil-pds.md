@@ -9,6 +9,26 @@ Setup below does **not** move an identity.
 The Home image includes [goat](https://github.com/bluesky-social/goat),
 the AT Protocol CLI. Run `goat --version` to check the installed version.
 
+## Web frontend
+
+The Home image builds [tranquil-frontend](https://tangled.org/babariviere.com/tranquil-frontend)
+from a pinned archive. Update its revision and archive checksum in
+`Containerfile` together with the Tranquil server pin. The Quadlet mounts
+the built files read-only from `/usr/share/tranquil-pds/frontend`. Node and
+pnpm run only in the build stage.
+
+The initial rollout on the older Home image uses a local Quadlet drop-in,
+`30-live-frontend.conf`, to mount the build at the server's *default* path.
+On the new image, `FRONTEND_DIR` selects the image's copy instead. After
+checking the booted image, public login page and OAuth client metadata,
+remove only `30-live-frontend.conf` and `35-db-resolver.conf` from
+`/etc/containers/systemd/tranquil-pds.container.d/`. Run
+`systemctl daemon-reload`. Keep other operator drop-ins.
+
+To revert just the frontend **on the older image**, remove only
+`30-live-frontend.conf`, reload systemd, then restart `tranquil-pds`.
+Leave the DNS option in place so the server can resolve its database.
+
 ## One owner, one account
 
 The Quadlet requires an invite from first boot. Reserve the bootstrap
