@@ -68,6 +68,28 @@ the scratch directory root-only and delete it afterwards. This is not a full-hos
 backup. Keep an independent inventory and offline copies of Podman secrets,
 signing keys, and recovery credentials.
 
+## Multi-Scrobbler and site configuration
+
+Home includes `/var/lib/multi-scrobbler` and stages four required files from
+`/etc`: `multi-scrobbler/spotify.env`, `caddy/Caddyfile`,
+`cloudflared/config.yml`, and `libook/config.toml`. Forge stages
+`/etc/forge/Caddyfile` in addition to its existing Knot exports. A missing
+or symlinked site file fails the run. Do not edit these files during backup.
+
+After deployment, restore one new snapshot per role into an empty, private
+directory. The staged files are under `lib/fleet-backup-work/site/etc/`.
+Compare them with the originals without printing their contents. On a
+replacement host, install them under the matching `/etc` paths with the
+ownership, read permissions, and SELinux labels their services require.
+Keep `spotify.env` root-owned and mode 0600.
+
+For a Multi-Scrobbler drill, restore `lib/multi-scrobbler` to
+`/var/lib/multi-scrobbler` on an isolated host, preserving numeric ownership.
+Recreate its Podman secrets from escrow. Block outbound traffic before
+starting it and check the restored dashboard state without sending plays.
+This backup does not include Piper's rollback volume, Caddy's runtime
+state, or the Paperless Redis volume.
+
 ## Optional Tranquil PDS (Home only)
 
 Home skips Tranquil only when both the site file and the state directory

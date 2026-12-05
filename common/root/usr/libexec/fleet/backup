@@ -6,8 +6,14 @@ root=$(findmnt -n -o FSROOT /sysroot)
 var=$(findmnt -n -o FSROOT /var)
 [[ $(findmnt -n -o FSTYPE /var) = btrfs && $root = /root && $var = "$root/ostree/deploy/default/var" ]]
 case "${FLEET_ROLE:?}" in
-  home) paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi) ;;
-  forge) paths=(lib/knot lib/spindle-vm) ;;
+  home)
+    paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi lib/multi-scrobbler)
+    configs=(multi-scrobbler/spotify.env caddy/Caddyfile cloudflared/config.yml libook/config.toml)
+    ;;
+  forge)
+    paths=(lib/knot lib/spindle-vm)
+    configs=(forge/Caddyfile)
+    ;;
   *) exit 2 ;;
 esac
 # Never include incoming peer backups, container storage, or restic credentials.
@@ -15,6 +21,13 @@ work=/var/lib/fleet-backup-work
 install -d -m 0700 "$work"
 exec 9>"$work/lock"
 flock -n 9
+# Stage only named site files, not all of /etc or a previous run's exports.
+site=lib/fleet-backup-work/site/etc
+for f in "${configs[@]}"; do
+    src=/etc/$f
+    [[ -f $src && $(realpath -e "$src") = "$src" ]] || { echo "Invalid backup source: $src" >&2; exit 1; }
+    install -Dm0600 "$src" "/var/$site/$f"
+done
 if [[ $FLEET_ROLE = forge ]]; then
     exports=$work/exports
     install -d -m 0700 "$exports"
@@ -41,6 +54,7 @@ if [[ $FLEET_ROLE = home ]]; then
     done
 fi
 for p in "${paths[@]}"; do [[ -d $p ]] || { echo "Missing backup source: $p" >&2; exit 1; }; done
+for f in "${configs[@]}"; do paths+=("$site/$f"); done
 if [[ $FLEET_ROLE = forge ]]; then test -s lib/spindle-vm/spindle.qcow2; fi
 if "$tranquil"; then
     tranquil_validate
