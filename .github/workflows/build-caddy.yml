@@ -8,7 +8,7 @@ on:
     branches:
       - main
     paths:
-      - quadlets/caddy/Containerfile
+      - hosts/home/quadlets/caddy/Containerfile
       - .github/workflows/build-caddy.yml
   schedule:
     - cron: '05 9 * * *'  # rebuild daily to pick up caddy/base updates
@@ -16,7 +16,7 @@ on:
     branches:
       - main
     paths:
-      - quadlets/caddy/Containerfile
+      - hosts/home/quadlets/caddy/Containerfile
       - .github/workflows/build-caddy.yml
   workflow_dispatch:
 
@@ -48,8 +48,8 @@ jobs:
         uses: redhat-actions/buildah-build@5d8479758cc72ed82df28daba521d27e20ff8c8a # v3
         with:
           containerfiles: |
-            ./quadlets/caddy/Containerfile
-          context: ./quadlets/caddy
+            ./hosts/home/quadlets/caddy/Containerfile
+          context: ./hosts/home/quadlets/caddy
           image: ${{ env.IMAGE_NAME }}
           tags: latest ${{ github.sha }}
           oci: false

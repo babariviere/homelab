@@ -58,7 +58,7 @@ containers. Do not copy deployment values back into the repository.
 | `cloudflared/config.yml` | `/etc/cloudflared/config.yml` |
 | `libook/config.toml` | `/etc/libook/config.toml` |
 
-For new installations, adapt the corresponding `quadlets/**/*.example`
+For new installations, adapt the corresponding `hosts/home/quadlets/**/*.example`
 files. Keep tunnel credentials in the existing Podman secret. Limit tunnel
 ingress to the intended hostnames and keep its final 404 rule.
 

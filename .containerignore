@@ -10,7 +10,8 @@
 !hosts/forge/spindle/spindle-vm.network
 !hosts/forge/quadlets
 !hosts/forge/quadlets/**
-!quadlets
-!quadlets/**
+!hosts/home
+!hosts/home/quadlets
+!hosts/home/quadlets/**
 !build_files
 !build_files/**

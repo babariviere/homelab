@@ -76,7 +76,7 @@ On Home, in a root shell:
 ## Add the tunnel route
 
 Back up Home's active `/etc/cloudflared/config.yml`. Add just the PDS
-hostname stanza from `quadlets/cloudflared/config.yml.example` **above**
+hostname stanza from `hosts/home/quadlets/cloudflared/config.yml.example` **above**
 the final 404. Preserve the existing routes, tunnel UUID and credentials.
 Point the proxied DNS record for this exact hostname at the existing
 `<tunnel-uuid>.cfargotunnel.com`, not at the WAN IP. Leave the account
