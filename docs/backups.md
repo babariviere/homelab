@@ -56,7 +56,10 @@ Only after a successful restore, enable `fleet-backup.timer` with `--now`.
 The sender snapshots this fleet's Btrfs root subvolume, then reads an explicit
 list of application paths, never the incoming repository. Home captures
 the listed application trees from the point-in-time snapshot.
-Forge captures knot data, config, its master key, and the spindle VM directory.
+Forge captures Knot data, its config, and the spindle VM directory. New
+snapshots do not contain the Knot master key. Before starting a restored
+Knot, [import the original key from escrow](forge.md#knot). Older snapshots
+can contain the original assignment under `lib/fleet-backup-work/exports/knot.env`.
 The Btrfs snapshot captures the running VM disk as if power had been cut.
 Restore the disk into an isolated directory; rebuild the VM from the matching
 pinned flake. Never run two copies with the same signing key on the network.
@@ -73,7 +76,7 @@ signing keys, and recovery credentials.
 Home includes `/var/lib/multi-scrobbler` and stages four required files from
 `/etc`: `multi-scrobbler/spotify.env`, `caddy/Caddyfile`,
 `cloudflared/config.yml`, and `libook/config.toml`. Forge stages
-`/etc/forge/Caddyfile` in addition to its existing Knot exports. A missing
+`/etc/forge/Caddyfile` and `/etc/knot/config.toml`. A missing
 or symlinked site file fails the run. Do not edit these files during backup.
 
 After deployment, restore one new snapshot per role into an empty, private

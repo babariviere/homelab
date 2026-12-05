@@ -12,7 +12,7 @@ case "${FLEET_ROLE:?}" in
     ;;
   forge)
     paths=(lib/knot lib/spindle-vm)
-    configs=(forge/Caddyfile)
+    configs=(forge/Caddyfile knot/config.toml)
     ;;
   *) exit 2 ;;
 esac
@@ -28,12 +28,6 @@ for f in "${configs[@]}"; do
     [[ -f $src && $(realpath -e "$src") = "$src" ]] || { echo "Invalid backup source: $src" >&2; exit 1; }
     install -Dm0600 "$src" "/var/$site/$f"
 done
-if [[ $FLEET_ROLE = forge ]]; then
-    exports=$work/exports
-    install -d -m 0700 "$exports"
-    paths+=(lib/fleet-backup-work/exports)
-    install -m 0600 /etc/knot/{config.toml,knot.env} "$exports/"
-fi
 tranquil=false
 if [[ $FLEET_ROLE = home && ( -e /etc/tranquil-pds/site.env || -L /etc/tranquil-pds/site.env || -d /var/lib/tranquil-pds ) ]]; then
     # shellcheck source=common/root/usr/libexec/fleet/backup-tranquil.sh

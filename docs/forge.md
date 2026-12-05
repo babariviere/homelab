@@ -32,18 +32,38 @@ into the build context.
 Pick the permanent public hostname and the account DID. On forge install
 `hosts/forge/config.example.toml` as `/etc/knot/config.toml` (0644). Set
 hostname, admins, and contact. Replace the example hostnames and contact in
-`/etc/forge/Caddyfile` before starting forge-caddy. As root, generate a fresh master key **only on
-first setup** (do not overwrite one on a restore):
+`/etc/forge/Caddyfile` before starting forge-caddy.
+
+**Existing Forge:** before switching images, escrow the current
+`/etc/knot/knot.env` outside both hosts. On Forge, run
+`sudo bash scripts/import-knot-master-key` from a copy of this checkout.
+It imports the existing key without printing it, changing the file, or
+replacing a Podman secret. If the file differs from the original single
+assignment, stop and review the extra settings before switching.
+
+**New installation:** generate a base64-encoded 32-byte master key
+(`openssl rand -base64 32`) in a trusted, private environment and escrow it.
+**Restore:** use the original escrowed key, never a new one. To provision
+either, supply a protected file in the old single-line format
+(`KNOT_MASTER_KEY=<base64>`) to `sudo bash scripts/import-knot-master-key /path/to/file`.
+
+Once `sudo podman secret exists knot-master-key` succeeds and the new
+Quadlet is installed, run as root:
 
 ```bash
-install -d -m 0700 /etc/knot
-(umask 077; set -C; printf 'KNOT_MASTER_KEY=%s\n' "$(openssl rand -base64 32)" > /etc/knot/knot.env)
 install -d -m 0750 -o 1000 -g 1000 /var/lib/knot{,/repos,/ssh,/secrets,/lfs}
 podman pull atcr.io/tangled.org/knot:2
-systemctl start knot
+systemctl daemon-reload && systemctl restart knot
 ```
 
-Escrow the key offline. If the registry denies access, **do not substitute an
+Keep the old env file for rollback until you verify Knot health, a Git
+push and clone, and key recovery from escrow. Then remove the host-local
+env file and the previous backup staging copy
+(`/var/lib/fleet-backup-work/exports/knot.env`). Older encrypted snapshots
+can still contain the key. To roll back, restore the original env file
+(root-owned, mode 0600) before starting the old unit.
+
+If the registry denies access, **do not substitute an
 unreviewed image**. Authenticate to the registry or build the matching release
 from the [upstream recipe](https://tangled.org/tangled.org/knot-docker).
 Publish only the knot Git SSH port (2222), not admin SSH. Terminate TLS at a
