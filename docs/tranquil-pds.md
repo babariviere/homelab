@@ -17,8 +17,18 @@ from a pinned archive. Update its revision and archive checksum in
 the built files read-only from `/usr/share/tranquil-pds/frontend`. Node and
 pnpm run only in the build stage.
 
+The Home build also compiles Tranquil from the pinned
+[v0.9.1 source](https://tangled.org/tranquil.farm/tranquil-pds/archive/41b458b5a31127b8ec9481c15156006d39b32d04.tar.gz)
+with the [collection counts patch](../hosts/home/build/tranquil-collection-counts.patch).
+The authenticated `com.atproto.server.checkAccountStatus` response includes
+`collectionCounts` on PostgreSQL. The query groups only the caller's indexed
+records. The frontend reads the existing `indexedRecords` field for the
+total, even on an unpatched PDS. There are no schema changes or extra ports.
+The [Containerfile](../Containerfile) contains the build instructions. The
+binary mounts read-only alongside the upstream entrypoint.
+
 The initial rollout on the older Home image uses a local Quadlet drop-in,
-`30-live-frontend.conf`, to mount the build at the server's *default* path.
+`30-live-frontend.conf`, to mount the UI and server at their upstream paths.
 On the new image, `FRONTEND_DIR` selects the image's copy instead. After
 checking the booted image, public login page and OAuth client metadata,
 remove only `30-live-frontend.conf` and `35-db-resolver.conf` from

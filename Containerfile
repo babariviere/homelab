@@ -5,12 +5,33 @@ COPY hosts/home/build /
 # The UI and the Tranquil v0.9.1 Quadlet pin must be updated together.
 FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS tranquil-ui
 WORKDIR /src
-ARG UI_REV=afe2db0d2f78d2bec64c269ed5e4179f4854ea5c9435e84df350f9afe818c265
+ARG UI_REV=b3befbb2e9f285bbd683b4c50ac0f2840b642bcd615cd71c99c6e3338295f411
 ADD https://tangled.org/babariviere.com/tranquil-frontend/archive/${UI_REV}.tar.gz /tmp/ui.tar.gz
-RUN echo '593a68543772138218d830e0a922c6948243895943dde925480954b1b4fe126f  /tmp/ui.tar.gz' | sha256sum -c - && \
+RUN echo '40bfd5cac721df3b0a2f7eaa5ecd2b6d9f8920df9b9c20d84c0366f36bb6ddbc  /tmp/ui.tar.gz' | sha256sum -c - && \
     tar -xzf /tmp/ui.tar.gz --strip-components=1 && \
     npm install --global pnpm@12.14.0 && pnpm install --frozen-lockfile && pnpm build && \
     test -s dist/homepage.html && test -s dist/.vite/manifest.json && test -s dist/oauth-client-metadata.json
+
+# Match the Debian 13 runtime and the full default feature set of the
+# preloaded Tranquil v0.9.1 image. The patch changes no database schema.
+FROM docker.io/library/rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS tranquil-src
+WORKDIR /src
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates git patch pkg-config libssl-dev clang mold protobuf-compiler && \
+    rm -rf /var/lib/apt/lists/*
+ADD https://tangled.org/tranquil.farm/tranquil-pds/archive/41b458b5a31127b8ec9481c15156006d39b32d04.tar.gz /tmp/pds.tar.gz
+RUN echo 'b65c9666d896545bcf67e9128b409712c2abc07fb9a772e3a2dab375fd119b4a  /tmp/pds.tar.gz' | sha256sum -c - && \
+    tar -xzf /tmp/pds.tar.gz --strip-components=1
+
+FROM tranquil-src AS tranquil-server
+COPY hosts/home/build/tranquil-collection-counts.patch /tmp/counts.patch
+RUN patch -p1 < /tmp/counts.patch
+ENV SQLX_OFFLINE=true RUSTFLAGS="-C linker=clang -C link-arg=-fuse-ld=mold"
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/src/target \
+    cargo build --locked --release -p tranquil-server && \
+    install -m 0755 target/release/tranquil-server /tmp/tranquil-pds
 
 FROM ghcr.io/ublue-os/ucore:stable AS fleet
 COPY common/root/usr /usr
@@ -29,6 +50,7 @@ RUN systemctl enable forge-build-clean.timer
 RUN systemctl disable bootc-fetch-apply-updates.timer
 
 FROM fleet AS home
+COPY --from=tranquil-server /tmp/tranquil-pds /usr/libexec/tranquil-pds/tranquil-pds
 COPY --from=tranquil-ui /src/dist/ /usr/share/tranquil-pds/frontend/
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \

@@ -9,6 +9,9 @@ After=tranquil-db.service
 Image=atcr.io/tranquil.farm/tranquil-pds@sha256:5c4472f8bdd4b0b698a79b2f9ab451822f933d6345ec623ae9ccbd9bbadbd0d0
 Pull=never
 ContainerName=tranquil-pds
+# v0.9.1 with the account-status collection counts extension (no migrations).
+Volume=/usr/libexec/tranquil-pds/tranquil-pds:/usr/local/bin/tranquil-pds-fleet:ro
+Entrypoint=/usr/local/bin/tranquil-pds-fleet
 User=65532:65532
 Network=tranquil-ingress.network
 Network=tranquil-db.network
