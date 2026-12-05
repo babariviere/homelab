@@ -1,0 +1,11 @@
+[Unit]
+Description=Expire completed Forge scratch builds
+
+[Service]
+Type=oneshot
+StateDirectory=forge-build/completed
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+ExecStart=/usr/bin/bash /etc/forge/forge-build-clean --apply

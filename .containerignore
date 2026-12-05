@@ -5,6 +5,9 @@
 !hosts
 !hosts/forge
 !hosts/forge/Caddyfile
+!hosts/forge/forge-build-clean
+!hosts/forge/forge-build-clean.service
+!hosts/forge/forge-build-clean.timer
 !hosts/forge/quadlets
 !hosts/forge/quadlets/**
 !hosts/home

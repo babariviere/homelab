@@ -19,8 +19,6 @@ set -ouex pipefail
 # Disable COPRs so they don't end up enabled on the final image:
 # dnf5 -y copr disable ublue-os/staging
 
-dnf5 install -y incus
-
 echo "containers:2147483647:2147483648" > /etc/subuid
 echo "containers:2147483647:2147483648" > /etc/subgid
 echo "root:1000000:1000000000" >> /etc/subuid
@@ -32,7 +30,6 @@ systemctl enable podman.socket
 systemctl enable podman-auto-update.timer
 systemctl enable bootc-fetch-apply-updates.timer
 systemctl enable cockpit.service
-systemctl enable incus.service
 
 # Performance Co-Pilot: pcp-zeroconf ships in the base image and auto-enables
 # pmcd/pmlogger/pmie, but we run no consumer (no Cockpit/Grafana here) and the

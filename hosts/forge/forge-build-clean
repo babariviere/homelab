@@ -1,0 +1,29 @@
+#!/usr/bin/bash
+# Run from the root-only completed queue. Nothing else is eligible.
+set -euo pipefail
+mode=${1:---dry-run}
+[[ $# -le 1 && ( $mode = --apply || $mode = --dry-run ) ]] || exit 2
+cd /var/lib/forge-build/completed
+[[ $(pwd -P) = "$PWD" && $(stat -c '%u:%a' .) = 0:700 ]]
+shopt -s nullglob
+cutoff=$(( $(date +%s) - 7*24*60*60 ))
+mounts=$(findmnt -rn -o TARGET)
+for dir in spindle-* workerbench-*; do
+    [[ -d $dir && ! -L $dir && $dir =~ ^[[:alnum:]_.-]+$ ]] || continue
+    rollback=("$dir"/pre-*)
+    [[ ! -e $dir/before-switch && ! -L $dir/before-switch && ${#rollback[@]} = 0 ]] || continue
+    if grep -Fqx "$PWD/$dir" <<< "$mounts" || grep -Fq "$PWD/$dir/" <<< "$mounts"; then
+        echo "skip mounted $dir"
+        continue
+    fi
+    # A same-filesystem rename into the queue resets directory ctime.
+    changed=$(stat -c %Z -- "$dir")
+    if (( changed > cutoff )); then
+        echo "keep (<7 days) $dir"
+    elif [[ $mode = --apply ]]; then
+        echo "expire $dir"
+        rm -rf --one-file-system -- "$dir"
+    else
+        echo "would expire $dir"
+    fi
+done

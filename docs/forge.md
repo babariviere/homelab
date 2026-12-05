@@ -147,6 +147,20 @@ repository pipeline settings and run a test workflow. Before adding users, test
 restoring the guest signing key and database from a consistent guest backup.
 Use the existing account PDS; no PDS migration is part of this deployment.
 
+### Completed build cleanup
+
+The daily `forge-build-clean.timer` expires finished `spindle-*` and
+`workerbench-*` scratch directories seven days after they enter
+`/var/lib/forge-build/completed`. A successful scratch build's final step
+is to move its directory into this queue on the same filesystem. First
+stop its processes and containers and release its mounts. Never queue a
+rollback copy or reuse a queued directory. Leave ongoing builds and the
+permanent `spindle/` and `knot/` workspaces outside the queue.
+
+As root, use `install -d -m0700 /var/lib/forge-build/completed` on first
+use. Run `bash /etc/forge/forge-build-clean --dry-run` to preview cleanup.
+Move a directory back out before expiry to keep it.
+
 ### CI caches
 The spindle VM stores workflow archives and Nix builds separately. Attic
 listens on guest loopback only. Spindle issues credentials scoped to each

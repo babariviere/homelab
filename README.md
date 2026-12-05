@@ -72,6 +72,10 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 - Each service group has its own isolated Podman network, bridged to Caddy for reverse proxy access
 - TLS certificates are provisioned automatically by Caddy using Cloudflare DNS-01 challenges
 
+Read Home Assistant logs with `podman logs --tail 100 homeassistant`.
+Podman limits the container log to 100 MB. Home Assistant does not
+write a second copy to `/config/home-assistant.log`.
+
 ## Home networking
 
 The host lives on the **Servers** VLAN (10). Most services need nothing more than that.

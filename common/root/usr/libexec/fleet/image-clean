@@ -1,0 +1,33 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+case "${1:-}" in ''|--preview) ;; *) exit 2 ;; esac
+# Only run on the known deployment backend. Its storage is distinct from
+# rootful Podman's writable image store (including on rollback).
+status=$(bootc status --json)
+jq -e '.status | .booted != null and
+    all(.booted, .staged, .rollback; . == null or .store == "ostreeContainer")' \
+    <<<"$status" >/dev/null
+
+if pgrep -x podman >/dev/null && pgrep -af '(^|/)podman (system|image) prune( |$)' >/dev/null; then
+    echo 'Skipping cleanup: another prune is running'
+    exit 0
+fi
+filters=(--filter dangling=true --filter containers=false --filter readonly=false --filter until=720h)
+ids=$(podman images "${filters[@]}" --quiet --no-trunc)
+for id in $ids; do
+    id=${id#sha256:}
+    [[ $id =~ ^[0-9a-f]{64}$ ]] || exit 1
+    # Podman may prune intermediate parents recursively. Skip build chains.
+    info=$(podman image inspect "$id")
+    if ! jq -e '.[0] | .Parent == "" and .RepoTags == [] and .RepoDigests == []' <<<"$info" >/dev/null; then
+        continue
+    fi
+    digest=$(jq -er '.[0].Digest | select(startswith("sha256:"))' <<<"$info")
+    [[ $status != *"$digest"* ]] || continue
+    echo "Eligible: $id"
+    if [[ ${1:-} != --preview ]]; then
+        # Reapply eligibility at prune time. Never use --all or --external.
+        podman image prune -f "${filters[@]}" --filter "id=$id"
+    fi
+done

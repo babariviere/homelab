@@ -1,0 +1,10 @@
+[Unit]
+Description=Check completed Forge scratch builds daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

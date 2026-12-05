@@ -1,0 +1,7 @@
+[Unit]
+Description=Remove unused dangling Podman images created over 30 days ago
+After=podman-auto-update.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/fleet/image-clean
