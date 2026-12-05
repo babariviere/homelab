@@ -60,4 +60,4 @@ if "$tranquil"; then
     tranquil_validate
     paths+=(lib/tranquil-pds/postgres lib/tranquil-pds/blobs lib/fleet-backup-work/tranquil/site.env)
 fi
-restic backup --host "$FLEET_ROLE" --tag fleet "${paths[@]}"
+restic backup --host "$FLEET_ROLE" --tag fleet --tag "created-by:$FLEET_ROLE" --tag plan:nightly "${paths[@]}"
