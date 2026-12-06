@@ -15,7 +15,9 @@ Select the role from the [README](../../../README.md) and its SSH target from th
 
 ## Unit differs from the repo
 
-Inspect `systemctl show UNIT -p FragmentPath -p DropInPaths -p Result`. Check /etc overrides and masks, the image's /usr/share/containers/systemd, then the generated unit. Compare the running image reference with the intended one. For spindle, distinguish the host VM unit from the service **inside** that VM.
+Before editing a rootful Quadlet, run [`scripts/quadlet-audit UNIT.service`](../../../scripts/quadlet-audit) on the host. Check the loaded source, the drop-ins and their image comparisons. An identical copy in `/etc` can still hide the next image update. Inspect differences privately. Also check systemd masks and service drop-ins. For spindle, distinguish the host VM unit from the service **inside** that VM.
+
+For Piper reboot persistence, run [check-piper-boot](../../../scripts/check-piper-boot) on Home. It regenerates units from the booted image and persistent configuration without using runtime Quadlets. Report a pass as **configured for boot with this image**. Report **verified after reboot** only after observing the new boot and checking Piper through its proxy. A staged image is a separate deployment.
 
 Use bounded logs (`journalctl -u UNIT -n 25 --no-pager`); extract only relevant, redacted lines. Never paste environment files, auth headers, restic passwords, or signing keys.
 

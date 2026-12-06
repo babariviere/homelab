@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Exercise the installed Quadlet generator with isolated boot inputs."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+repo = Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    vendor = root / "usr/share/containers/systemd"
+    local = root / "etc/containers/systemd"
+    runtime = root / "run/containers/systemd"
+    # Unrelated Home stacks use newer Quadlet types than Ubuntu 24.04.
+    home = repo / "hosts/home/quadlets"
+    inputs = [home / name / (name + ".container") for name in ("piper", "caddy", "cloudflared")]
+    networks = {line.removeprefix("Network=") for unit in inputs
+                for line in unit.read_text().splitlines() if line.startswith("Network=")}
+    for network in networks:
+        source, = home.rglob(network)
+        inputs.append(source)
+    for source in inputs:
+        target = vendor / source.relative_to(home)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    local.mkdir(parents=True)
+    runtime.mkdir(parents=True)
+
+    def verify(expected, message):
+        result = subprocess.run(
+            [repo / "scripts/check-piper-boot", "--root", root],
+            env={**os.environ, "QUADLET_UNIT_DIRS": str(runtime)},
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        assert (result.returncode == 0) == expected, message
+        assert message in result.stdout and "DO_NOT_PRINT" not in result.stdout, message
+
+    verify(True, "OK:")
+    net = vendor / "piper/piper-ingress.network"
+    net.rename(runtime / net.name)
+    verify(False, "no generated piper-ingress-network.service")
+    (runtime / net.name).rename(net)
+
+    bad = local / "invalid.container"
+    bad.write_text("[Container]\nImage=localhost/test\nDO_NOT_PRINT=invalid\n")
+    verify(False, "Quadlet generator exited")
+    bad.unlink()
+    for name in ("caddy", "cloudflared", "piper"):
+        unit = name + ".container"
+        source = (vendor / name / unit).read_text()
+        override = local / unit
+        override.write_text(source.replace("Network=piper-ingress.network",
+                                           "Environment=TEST=DO_NOT_PRINT"))
+        verify(False, f"{name} has no Piper network attachment")
+        override.write_text(source.replace("WantedBy=multi-user.target", ""))
+        verify(False, f"missing multi-user boot link for {name}")
+        override.unlink()
+
+    mask = root / "etc/systemd/system/piper.service"
+    mask.parent.mkdir(parents=True)
+    mask.symlink_to("/dev/null")
+    verify(False, "shadows piper")
+    mask.unlink()
+
+    # A runtime-only unit or repair drop-in must not count towards next boot.
+    piper = vendor / "piper/piper.container"
+    piper.rename(runtime / piper.name)
+    verify(False, "missing multi-user boot link for piper")
+    piper.write_text((runtime / piper.name).read_text().replace("Network=piper-ingress.network", ""))
+    drop = runtime / "piper.container.d/repair.conf"
+    drop.parent.mkdir()
+    drop.write_text("[Container]\nNetwork=piper-ingress.network\n")
+    verify(False, "piper has no Piper network attachment")
+    # Podman 4.9.3 supports persistent base overrides, not Quadlet drop-ins.
+    shutil.copyfile(runtime / piper.name, local / piper.name)
+    verify(True, "OK:")
+print("Piper boot fixtures: OK")

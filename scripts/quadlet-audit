@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Report the loaded SourcePath and current on-disk system Quadlet inputs."""
+
+import argparse
+import filecmp
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOTS = ("run", "etc", "usr/share")
+TYPES = {".container", ".network", ".volume", ".pod", ".kube", ".image",
+         ".build", ".artifact"}
+
+
+def search_dirs(root):
+    bases = [root / prefix / "containers/systemd" for prefix in ROOTS]
+    excluded = {(base / "users").resolve() for base in bases[1:]}
+    seen = set()
+
+    def walk(directory):
+        resolved = directory.resolve()
+        if resolved in seen or resolved in excluded or resolved.name.endswith(".d"):
+            return
+        seen.add(resolved)
+        yield directory
+        for child in sorted(directory.iterdir()):
+            if child.is_dir():
+                yield from walk(child)
+
+    return [(prefix, directory) for prefix, base in zip(ROOTS, bases)
+            if base.is_dir() for directory in walk(base)]
+
+
+def dropin_names(name):
+    # Quadlet resolves basename collisions by specificity before search root.
+    ext = name.suffix + ".d"
+    stem, template, instance = name.stem.partition("@")
+    yield name.name + ".d"
+    if instance:
+        yield stem + "@" + ext
+    while "-" in stem:
+        stem = stem.rsplit("-", 1)[0]
+        if template:
+            yield stem + "-@" + ext
+        yield stem + "-" + ext
+    yield ext[1:]
+
+
+def report_files(label, candidates):
+    image = {}
+    winners = {}
+    for prefix, path in candidates:
+        winners.setdefault(path.name, path)
+        if prefix == "usr/share":
+            image.setdefault(path.name, path)
+
+    for _, path in sorted(winners.items()):
+        print(f"{label} (disk): {path}")
+    if not winners:
+        print(f"{label} (disk): none")
+    for prefix, path in candidates:
+        if prefix == "usr/share":
+            continue
+        baseline = image.get(path.name)
+        if baseline is None:
+            comparison = "no image counterpart"
+        elif not path.is_file() or not baseline.is_file():
+            comparison = "not a regular file"
+        else:
+            same = filecmp.cmp(path, baseline, shallow=False)
+            comparison = f"{'identical' if same else 'differing'} vs {baseline}"
+        state = "selected" if winners[path.name] == path else "shadowed"
+        print(f"  {state}: {path} ({comparison})")
+
+
+def audit(service, dirs):
+    result = subprocess.run(
+        ["systemctl", "show", "-p", "SourcePath", "--value", "--", service],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True,
+    )
+    source = Path(result.stdout.rstrip("\n"))
+    if "\n" in str(source) or not source.is_absolute() or source.suffix not in TYPES:
+        raise ValueError("no system Quadlet SourcePath")
+    print(f"{service} SourcePath={source}")
+    bases = [(prefix, directory / source.name) for prefix, directory in dirs]
+    report_files("Base", [(p, f) for p, f in bases if f.exists() or f.is_symlink()])
+    dropins = []
+    for name in dropin_names(source):
+        for prefix, directory in dirs:
+            folder = directory / name
+            if folder.is_dir():
+                dropins.extend((prefix, path) for path in sorted(folder.iterdir())
+                               if path.suffix == ".conf" and not path.is_dir())
+    report_files("Quadlet drop-in", dropins)
+
+
+def main(root=Path("/")):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("service", nargs="+", help="system service, e.g. knot.service")
+    args = parser.parse_args()
+    try:
+        dirs = search_dirs(root)
+    except (OSError, RuntimeError) as err:
+        print(f"cannot scan Quadlet directories: {err}", file=sys.stderr)
+        return 1
+    ok = True
+    for service in args.service:
+        try:
+            audit(service, dirs)
+        except (ValueError, OSError, subprocess.CalledProcessError) as err:
+            print(f"{service}: audit failed: {err}", file=sys.stderr)
+            ok = False
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

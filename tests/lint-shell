@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+lint=$(git rev-parse --show-toplevel)/scripts/lint-shell
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+git init -q
+mkdir -p scripts hosts/forge common/root/usr/libexec/fleet
+paths=(scripts/import-knot-master-key hosts/forge/check-updates common/root/usr/libexec/fleet/backup)
+for path in "${paths[@]}"; do
+    printf '#!/usr/bin/env bash\nif true; then\n' > "$path"
+done
+printf '#!/usr/bin/python3\nif true; then\n' > not-shell.sh
+git add .
+printf '#!/bin/sh\nif true; then\n' > untracked
+if "$lint" > log 2>&1; then
+    echo "Expected lint to fail on tracked scripts" >&2
+    exit 1
+fi
+for path in "${paths[@]}"; do
+    grep -F "$path" log >/dev/null
+    printf '#!/bin/sh\n:\n' > "$path"
+done
+"$lint"

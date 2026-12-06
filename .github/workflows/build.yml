@@ -17,8 +17,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    uses: ./.github/workflows/fleet-checks.yml
+
   check:
     if: github.event_name == 'pull_request'
+    needs: checks
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -27,10 +31,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: tests/build-context
-      - if: matrix.role == 'home'
-        run: tests/home-ingress
-      - run: tests/fleet-trust
       - if: matrix.role == 'home'
         run: |
           digest=$(scripts/home-caddy-digest --resolve-only)
@@ -38,6 +38,7 @@ jobs:
       - run: podman build --build-arg CADDY_DIGEST --build-arg FLEET_ROLE=${{ matrix.role }} .
 
   publish:
+    needs: checks
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

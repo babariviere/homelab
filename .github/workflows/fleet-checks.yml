@@ -1,0 +1,21 @@
+name: Fleet checks
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: scripts/lint-shell
+      - run: tests/lint-shell
+      - run: tests/build-context
+      - run: tests/home-ingress
+      - run: tests/fleet-trust
+      - run: tests/quadlet-audit
+      - run: tests/check-piper-boot

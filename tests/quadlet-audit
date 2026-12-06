@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Exercise the audit CLI with a fake systemctl and temporary Quadlet tree."""
+
+import io
+import os
+import runpy
+import sys
+import tempfile
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+
+main = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                          "scripts/quadlet-audit"))["main"]
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    run, etc, image = (root / prefix / "containers/systemd"
+                       for prefix in ("run", "etc", "usr/share"))
+    unit = "my-app.container"
+
+    def put(path, data):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data)
+        return path
+
+    src = put(image / "app" / unit, "SECRET0")
+    local = put(etc / unit, "SECRET0")
+    transient = put(run / "different" / unit, "SECRET1")
+    ignored = put(etc / "users/1000" / unit, "SECRET2")
+    broad = put(run / "container.d/20-log.conf", "SECRET3")
+    specific = put(image / "app" / (unit + ".d") / broad.name, "SECRET4")
+    only = put(etc / "my-.container.d/10-prefix.conf", "SECRET5")
+    duplicate = put(etc / "nested" / (unit + ".d") / broad.name, "SECRET4")
+    ctl = put(root / "systemctl", """#!/bin/sh
+echo SECRET6 >&2
+[ "$#" = 6 ] && [ "$1 $2 $3 $4 $5" = "show -p SourcePath --value --" ] || exit 1
+case "$6" in
+  renamed.service) echo "$SOURCE";;
+  missing.service) exit 1;;
+  *) exit 0;;
+esac
+""")
+    ctl.chmod(0o755)
+    output = io.StringIO()
+    args = ["quadlet-audit", "renamed.service", "missing.service", "ordinary.service"]
+    with patch.dict(os.environ, PATH=tmp, SOURCE=str(src)), patch.object(sys, "argv", args):
+        with redirect_stdout(output), redirect_stderr(output):
+            status = main(root)
+    report = output.getvalue()
+    assert status == 1
+    assert "SECRET" not in report and str(ignored) not in report
+    for line in [
+        f"renamed.service SourcePath={src}",
+        f"Base (disk): {transient}",
+        f"  selected: {transient} (differing vs {src})",
+        f"  shadowed: {local} (identical vs {src})",
+        f"  selected: {duplicate} (identical vs {specific})",
+        f"  shadowed: {broad} (differing vs {specific})",
+        f"  selected: {only} (no image counterpart)",
+        "ordinary.service: audit failed: no system Quadlet SourcePath",
+    ]:
+        assert line in report.splitlines(), line
+    assert report.index(f"Quadlet drop-in (disk): {only}") < report.index(
+        f"Quadlet drop-in (disk): {duplicate}")
+    assert "missing.service: audit failed" in report
+
+    for path in (local, transient, broad, only, duplicate, specific):
+        path.unlink()
+    output = io.StringIO()
+    with patch.dict(os.environ, PATH=tmp, SOURCE=str(src)), patch.object(sys, "argv", args[:2]):
+        with redirect_stdout(output):
+            assert main(root) == 0
+    assert f"Base (disk): {src}" in output.getvalue()
+    assert "Quadlet drop-in (disk): none" in output.getvalue()
+
+print("quadlet-audit fixtures passed")

@@ -38,8 +38,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    uses: ./.github/workflows/fleet-checks.yml
+
   check:
     if: github.event_name == 'pull_request'
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -50,6 +54,7 @@ jobs:
       - run: scripts/check-caddy-image localhost/caddy:candidate
 
   publish:
+    needs: checks
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

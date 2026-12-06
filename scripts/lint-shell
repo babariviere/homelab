@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+# Match direct interpreters and /usr/bin/env forms, not arbitrary arguments.
+shell='(ba|da|k|mk|a)?sh'
+shebang="^#![[:blank:]]*(/[^[:space:]]*/|/)(env[[:blank:]]+(-S[[:blank:]]+)?)?${shell}([[:space:]]|$)"
+
+git ls-files -z | {
+    scripts=()
+    while IFS= read -r -d '' path; do
+        [[ -f $path && ! -L $path ]] || continue
+        { IFS= read -r -n 256 line || :; } < "$path"
+        if [[ $line =~ $shebang ]]; then
+            scripts+=("./$path")
+        fi
+    done
+    if (( ${#scripts[@]} )); then
+        shellcheck -x "${scripts[@]}"
+    fi
+}
