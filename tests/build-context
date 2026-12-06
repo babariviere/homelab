@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Check that the root build context allows named files, never subtrees."""
 import re
-import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -16,10 +15,8 @@ for rule in rules:
     allowed.add(rule[1:])
 
 # A new unit or drop-in must not disappear from the image by mistake.
-tracked = subprocess.check_output(
-    ["git", "ls-files", "common/root/usr", "hosts/home/quadlets", "hosts/forge/quadlets"],
-    cwd=root, text=True,
-).splitlines()
-for name in tracked:
-    if name.endswith((".container", ".network", ".pod", ".volume", ".service", ".timer", ".conf")):
-        assert name in allowed, f"add {name} to the build context"
+for tree in ("common/root/usr", "hosts/home/quadlets", "hosts/forge/quadlets"):
+    for path in (root / tree).rglob("*"):
+        if path.suffix in {".container", ".network", ".pod", ".volume", ".service", ".timer", ".conf"}:
+            name = path.relative_to(root).as_posix()
+            assert name in allowed, f"add {name} to the build context"

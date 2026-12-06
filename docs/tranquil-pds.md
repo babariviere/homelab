@@ -47,17 +47,24 @@ cargo tree --locked -p tranquil-server -e normal --target x86_64-unknown-linux-g
   --prefix none --format '{p} features={f}' | grep -E '^(lettre|url|libsqlite3-sys) v' | sort -u
 ```
 
-The initial rollout on the older Home image uses a local Quadlet drop-in,
-`30-live-frontend.conf`, to mount the UI and server at their upstream paths.
-On the new image, `FRONTEND_DIR` selects the image's copy instead. After
-checking the booted image, public login page and OAuth client metadata,
-remove only `30-live-frontend.conf` and `35-db-resolver.conf` from
-`/etc/containers/systemd/tranquil-pds.container.d/`. Run
-`systemctl daemon-reload`. Keep other operator drop-ins.
+### Boot and rollback
 
-To revert just the frontend **on the older image**, remove only
-`30-live-frontend.conf`, reload systemd, then restart `tranquil-pds`.
-Leave the DNS option in place so the server can resolve its database.
+Use the booted image's Quadlet for the fleet binary, frontend and
+`DNSOption=single-request-reopen`. Check the generated service after a
+daemon reload. The entrypoint should end in `tranquil-pds-fleet`,
+`FRONTEND_DIR` should point to the mounted image directory, and the DNS
+option must be present. The healthcheck uses the upstream binary. Check
+the public homepage, OAuth client metadata and `describeServer`.
+
+Do not copy the legacy frontend mounts or resolver drop-in into a new
+deployment. Leave the rollback deployment's own `/etc` and the old
+`/var/usrlocal/share/tranquil-ui` assets intact. A daemon reload does
+not change mounts in a running container.
+
+The image sets `RUST_LOG=info`. For an image without this setting,
+use `RUST_LOG=info` in the existing root-only site file rather than a
+Quadlet drop-in. Remove that fallback after booting an image with the
+logging default. Keep private network drop-ins in place.
 
 ## One owner, one account
 

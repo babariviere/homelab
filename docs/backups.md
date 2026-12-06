@@ -71,10 +71,10 @@ the scratch directory root-only and delete it afterwards. This is not a full-hos
 backup. Keep an independent inventory and offline copies of Podman secrets,
 signing keys, and recovery credentials.
 
-## Multi-Scrobbler and site configuration
+## Piper and site configuration
 
-Home includes `/var/lib/multi-scrobbler` and stages four required files from
-`/etc`: `multi-scrobbler/spotify.env`, `caddy/Caddyfile`,
+Home includes the rootful `piper-data` volume and stages five required files from
+`/etc`: `piper/site.env`, `piper/credentials.env`, `caddy/Caddyfile`,
 `cloudflared/config.yml`, and `libook/config.toml`. Forge stages
 `/etc/forge/Caddyfile` and `/etc/knot/config.toml`. A missing
 or symlinked site file fails the run. Do not edit these files during backup.
@@ -84,14 +84,25 @@ directory. The staged files are under `lib/fleet-backup-work/site/etc/`.
 Compare them with the originals without printing their contents. On a
 replacement host, install them under the matching `/etc` paths with the
 ownership, read permissions, and SELinux labels their services require.
-Keep `spotify.env` root-owned and mode 0600.
+Keep both Piper env files root-owned and mode 0600. Store Piper's Spotify
+client secret and AT Protocol signing key in separate escrow.
 
-For a Multi-Scrobbler drill, restore `lib/multi-scrobbler` to
-`/var/lib/multi-scrobbler` on an isolated host, preserving numeric ownership.
-Recreate its Podman secrets from escrow. Block outbound traffic before
-starting it and check the restored dashboard state without sending plays.
-This backup does not include Piper's rollback volume, Caddy's runtime
-state, or the Paperless Redis volume.
+On a host switched to Piper before the image update, check
+`systemctl show fleet-backup.service -p BindReadOnlyPaths`. If the
+temporary `90-piper.conf` still mounts a local backup script, first
+confirm the booted `/usr/libexec/fleet/backup` includes the Piper volume
+and both env files. Then remove that service drop-in and run
+`systemctl daemon-reload` so future image updates supply the script.
+
+For a Piper drill, restore `lib/containers/storage/volumes/piper-data/_data`
+from one snapshot. This backup expects the default rootful volume location
+on the snapshotted subvolume. It copies the whole database directory,
+including SQLite journal files, not the Podman store. On an isolated host
+with Piper stopped, copy its contents into the empty volume, preserving
+ownership and modes. Run SQLite's `PRAGMA integrity_check` on the restored
+`piper.db`. Recreate the two Podman secrets before starting Piper. Block
+outbound traffic during the drill to prevent duplicate plays.
+Caddy's runtime state and the Paperless Redis volume are not included.
 
 ## Optional Tranquil PDS (Home only)
 

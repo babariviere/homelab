@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Run as root on Forge. Do not copy deployment-specific differences.
+set -euo pipefail
+[[ $(id -u) == 0 && $(hostname -s) == forge ]]
+local_dir=/etc/containers/systemd
+image_dir=/usr/share/containers/systemd
+units=(forge-caddy fleet-receiver)
+pending=()
+for unit in "${units[@]}"; do
+    file=$unit.container
+    [[ -e $local_dir/$file || -L $local_dir/$file ]] || continue
+    [[ -f $local_dir/$file && ! -L $local_dir/$file ]]
+    cmp -s "$local_dir/$file" "$image_dir/$file" || {
+        echo "$file differs from the booted image; review privately" >&2
+        exit 1
+    }
+    [[ $(systemctl show "$unit.service" -p SourcePath --value) == "$local_dir/$file" ]]
+    pending+=("$unit")
+done
+(( ${#pending[@]} )) || exit 0
+umask 077
+backup=$(mktemp -d /var/tmp/forge-quadlets.XXXXXXXX)
+echo "Rollback copies: $backup"
+for unit in "${pending[@]}"; do
+    cp -a "$local_dir/$unit.container" "$backup/"
+    cp "/run/systemd/generator/$unit.service" "$backup/"
+done
+rollback() {
+    for unit in "${pending[@]}"; do
+        cp -a "$backup/$unit.container" "$local_dir/"
+    done
+    systemctl daemon-reload
+}
+trap rollback ERR
+for unit in "${pending[@]}"; do
+    rm -- "$local_dir/$unit.container"
+done
+systemctl daemon-reload
+for unit in "${pending[@]}"; do
+    [[ $(systemctl show "$unit.service" -p SourcePath --value) == "$image_dir/$unit.container" ]]
+    cmp -s <(grep -v '^SourcePath=' "$backup/$unit.service") \
+        <(grep -v '^SourcePath=' "/run/systemd/generator/$unit.service")
+    [[ -L /run/systemd/generator/multi-user.target.wants/$unit.service ]]
+done
+trap - ERR

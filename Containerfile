@@ -61,7 +61,6 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp bash /ctx/install-goat.sh
 COPY hosts/home/quadlets /usr/share/containers/systemd
-COPY hosts/home/local-pds.cjs /etc/multi-scrobbler/local-pds.cjs
 # bootc reuses an existing reference in the bound store. Never ship :latest.
 ARG CADDY_DIGEST
 RUN test "${#CADDY_DIGEST}" -eq 71 && \

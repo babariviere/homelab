@@ -7,8 +7,9 @@ var=$(findmnt -n -o FSROOT /var)
 [[ $(findmnt -n -o FSTYPE /var) = btrfs && $root = /root && $var = "$root/ostree/deploy/default/var" ]]
 case "${FLEET_ROLE:?}" in
   home)
-    paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi lib/multi-scrobbler)
-    configs=(multi-scrobbler/spotify.env caddy/Caddyfile cloudflared/config.yml libook/config.toml)
+    piper_data=lib/containers/storage/volumes/piper-data/_data
+    paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi "$piper_data")
+    configs=(piper/site.env piper/credentials.env caddy/Caddyfile cloudflared/config.yml libook/config.toml)
     ;;
   forge)
     paths=(lib/knot lib/spindle-vm)
@@ -16,7 +17,7 @@ case "${FLEET_ROLE:?}" in
     ;;
   *) exit 2 ;;
 esac
-# Never include incoming peer backups, container storage, or restic credentials.
+# Never include incoming peer backups, the whole container store, or restic credentials.
 work=/var/lib/fleet-backup-work
 install -d -m 0700 "$work"
 exec 9>"$work/lock"
@@ -43,6 +44,7 @@ trap 'cd /; btrfs subvolume delete "$snap"' EXIT
 cd "$snap/${var#"$root"/}"
 # Keep archived Shelfmark data when present, without requiring it on new hosts.
 if [[ $FLEET_ROLE = home ]]; then
+    [[ -s $piper_data/piper.db ]] || { echo "Missing Piper database in snapshot" >&2; exit 1; }
     for p in lib/shelfmark srv/book-dock; do
         if [[ -d $p ]]; then paths+=("$p"); fi
     done

@@ -15,6 +15,14 @@ in operator-managed files outside the checkout. Before upgrading an
 existing installation, preserve its working configuration and provision
 the host-local settings described in each runbook.
 
+Ship service definitions and nonprivate defaults in the image under
+`/usr/share/containers/systemd/`. Reserve `/etc/containers/systemd/`
+for private site settings, such as a subnet. Use a small drop-in,
+not a copy of the full unit: a full copy hides future image updates.
+To check which base Quadlet a service uses, run
+`systemctl show SERVICE -p SourcePath`. Also inspect its Quadlet
+drop-ins. Changes under `/run/containers/systemd/` last only until reboot.
+
 ## Forge: access and security
 
 Use [tangled.org](https://tangled.org/) to manage repositories and pipelines.
@@ -61,8 +69,7 @@ Systemd manages these containers through [Podman Quadlets](https://docs.podman.i
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
 | [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Public tunnel for selected Home services |
 | [Tranquil PDS](docs/tranquil-pds.md) | Optional invite-only AT Protocol account host, backed up to Forge |
-| [Multi-Scrobbler](docs/multi-scrobbler.md) | Send new Spotify plays to Teal.fm and Rocksky |
-| [Piper](docs/piper.md) | Manual rollback for Spotify to Teal.fm |
+| [Piper](docs/piper.md) | Send new Spotify plays to Teal.fm |
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
 | [SilverBullet](https://silverbullet.md/) | Markdown note-taking / wiki |
 | [libook](https://github.com/babariviere/libook) | Shared library for friends (Kobo sync, KOReader, Hardcover), behind the tunnel |
@@ -122,10 +129,9 @@ hostnames instead of connecting directly to ports 8000 and 3000.
 ### Home remote access
 
 Private services are reachable on the LAN and over Tailscale. Keep WAN forwarding to the Home host disabled. Caddy uses Cloudflare DNS-01.
-Map libook and the optional PDS by exact hostname in the private tunnel
+Map Piper, libook and the optional PDS by exact hostname in the private tunnel
 configuration. Keep the final 404 rule and store tunnel credentials in the
-`cloudflared-creds` Podman secret. Piper has no default route through
-either proxy. See the [Home ingress upgrade checks](hosts/home/INGRESS.md)
+`cloudflared-creds` Podman secret. See the [Home ingress upgrade checks](hosts/home/INGRESS.md)
 before changing host-local routes or firewall rules.
 
 ## Building

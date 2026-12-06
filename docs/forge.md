@@ -97,6 +97,15 @@ that it has not received yet.
    and repeat bootstrap before resuming updates.
 
 ## Host replacement
+On an existing Forge, run `sudo bash hosts/forge/retire-quadlet-shadows`
+from a reviewed checkout to remove redundant Caddy and backup receiver
+Quadlets. The script compares each file with the **booted image**, not the
+checkout. It stops on local differences, keeps root-only rollback copies,
+and verifies the generated services and boot links after a daemon reload.
+It does not restart containers. Keep site-specific subnet drop-ins, Caddy
+configuration, and receiver settings on the host. This cleanup does not
+migrate bootc trust or backport receiver hardening to the old image.
+
 1. Confirm the target hostname and SSH fingerprint, not just its role label.
 2. Follow the trust migration above for the Forge repository.
 3. After booting the forge image, check LAN DNS,

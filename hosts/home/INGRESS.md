@@ -2,9 +2,9 @@
 
 The examples are not the active proxy configuration. Before upgrading,
 compare the host-local Caddyfile and cloudflared config with the examples.
-Remove both Piper routes and keep the tunnel's final 404. For a deliberate
-Piper rollback, restore only the required proxy route and attach that proxy
-to piper-rollback.network. Do not publish Piper on the host.
+Route only the exact Piper hostname to piper:8080. Both proxies reach it on
+piper-ingress.network. Keep the tunnel's final 404. Do not publish Piper
+on the host.
 
 Cloudflared now reaches libook via libook.network. Review the trusted proxy
 in libook's host-local config. Trust only the tunnel proxy on this network,
@@ -42,8 +42,8 @@ done
 Check both IPv4 and IPv6 wildcard listeners. Inspect both command outputs:
 host-network services can appear in `ss` without a Podman mapping, and
 Podman can forward a published port without a listening socket. Expect Caddy
-on TCP 80/443 and UDP 443, Multi-Scrobbler on loopback TCP 9078, and no
-host publication for Paperless or SilverBullet. Investigate other bindings,
+on TCP 80/443 and UDP 443, and no
+host publication for Piper, Paperless or SilverBullet. Investigate other bindings,
 including host-network admin interfaces, against the site's intended access.
 
 Confirm the Servers VLAN interface is in `public` and the Thread VLAN
@@ -75,8 +75,8 @@ and firewalld policies that match these clients.
 ### At Cloudflare
 
 Check DNS and the tunnel's public hostnames against the exact names in
-the active tunnel configuration. Confirm there is no Piper route or
-wildcard route and that unmatched tunnel requests end at the 404 rule.
+the active tunnel configuration. Confirm the Piper hostname matches its OAuth URLs, there is no
+wildcard route, and that unmatched tunnel requests end at the 404 rule.
 
 In Zero Trust, open Access applications. For each hostname meant to be
 private, check hostname and path coverage, allowed identities and policy

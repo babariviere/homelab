@@ -16,6 +16,7 @@ NoNewPrivileges=true
 ReadOnly=true
 Network=libook.network
 Network=tranquil-ingress.network
+Network=piper-ingress.network
 AutoUpdate=registry
 
 # Named tunnel run using the config + credentials below. Outbound only.

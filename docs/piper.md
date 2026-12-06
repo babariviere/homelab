@@ -1,9 +1,16 @@
 # Piper: Spotify to teal.fm
 
-Piper is a manual rollback service. It has no default ingress. See the
-[rollback network instructions](../hosts/home/INGRESS.md) before enabling it.
+Piper is Home's default Spotify scrobbler. Caddy and cloudflared route its
+exact hostname to port 8080 on the private Piper network.
 
 ## Before upgrading an existing home host
+
+Stop the previous scrobbler before Piper starts to avoid duplicate plays.
+Check for a host-local Piper service mask and remove it when ready.
+Update both host-local proxy configs from the [ingress examples](../hosts/home/INGRESS.md).
+Keep existing Piper env files, Podman secrets and the database volume.
+
+### Older installations with secrets in credentials.env
 
 Before starting the new unit, migrate the **existing** values to the
 host's rootful Podman store. Do not generate a new signing key. Keep a

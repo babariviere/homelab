@@ -23,18 +23,16 @@ for unit in [*q.rglob("*.container"), *q.rglob("*.pod")]:
     if ports := [v for part in parts for v in values(part, "PublishPort")]:
         published[unit.stem] = ports
 
-assert published == {"caddy": ["80:80", "443:443", "443:443/udp"],
-                     "multi-scrobbler": ["127.0.0.1:9078:9078"]}, published
+assert published == {"caddy": ["80:80", "443:443", "443:443/udp"]}, published
 for net, expected in {
     "caddy": {"caddy", "silverbullet"},
     "paperless": {"caddy", "paperless"},
     "suwayomi-ingress": {"caddy", "suwayomi"},
     "suwayomi": {"suwayomi", "libook"},
     "libook": {"libook", "cloudflared"},
-    "multi-scrobbler": {"multi-scrobbler", "caddy"},
-    "tranquil-ingress": {"tranquil-pds", "cloudflared", "caddy"},
+    "tranquil-ingress": {"tranquil-pds", "cloudflared"},
     "tranquil-db": {"tranquil-pds", "tranquil-db"},
-    "piper-rollback": {"piper"},
+    "piper-ingress": {"piper", "caddy", "cloudflared"},
 }.items():
     assert members[net + ".network"] == expected, net
 
@@ -43,6 +41,9 @@ for proxy in ["caddy", "cloudflared"]:
     assert values(unit, "NoNewPrivileges") == ["true"]
     assert values(unit, "DropCapability") == ["all"]
     assert values(unit, "AddCapability") == (["NET_BIND_SERVICE"] if proxy == "caddy" else [])
+
+# Home Assistant trusts Caddy on its original network, not Piper's bridge.
+assert values(q / "caddy/caddy.container", "Network")[0] == "caddy.network"
 
 for zone in (home / "build/firewalld/zones").glob("*.xml"):
     root = ET.parse(zone).getroot()
@@ -53,8 +54,10 @@ for zone in (home / "build/firewalld/zones").glob("*.xml"):
 
 tunnel = (q / "cloudflared/config.yml.example").read_text()
 assert tunnel.rstrip().endswith("- service: http_status:404")
-assert re.findall(r"^  - hostname: (.+)$", tunnel, re.M) == ["library.example.org", "pds.example.org"]
-assert "piper" not in (q / "caddy/Caddyfile.example").read_text()
+assert re.findall(r"^  - hostname: (.+)$", tunnel, re.M) == ["library.example.org", "piper.example.org", "pds.example.org"]
+assert "  - hostname: piper.example.org\n    service: http://piper:8080" in tunnel
+assert values(q / "piper/piper.container", "WantedBy") == ["multi-user.target"]
+assert "reverse_proxy piper:8080" in (q / "caddy/Caddyfile.example").read_text()
 assert values(q / "paperless/paperless-redis.container", "Exec") == ["redis-server --bind 127.0.0.1"]
 assert re.fullmatch(r"ghcr.io/silverbulletmd/silverbullet:3\.0\.1@sha256:[0-9a-f]{64}",
                     values(q / "silverbullet.container", "Image")[0])
