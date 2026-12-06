@@ -20,6 +20,7 @@
 !common/root/usr/share/containers/systemd/backrest.container
 !common/root/usr/share/containers/systemd/backrest.network
 !common/root/usr/share/containers/systemd/fleet-receiver.container
+!common/root/usr/share/containers/systemd/beszel-agent.container
 !common/root/usr/share/fleet/check-registries
 !common/root/usr/share/fleet/fleet.yaml
 !common/root/usr/share/fleet/policy.jq

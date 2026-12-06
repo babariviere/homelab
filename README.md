@@ -64,6 +64,8 @@ For a third copy at another site, see [off-site backups](docs/offsite.md).
 
 Systemd manages these containers through [Podman Quadlets](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html).
 
+See [Beszel host monitoring](docs/beszel.md) for the opt-in host metrics agent.
+
 | Service | Purpose |
 |---|---|
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
