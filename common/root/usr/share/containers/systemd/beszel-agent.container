@@ -3,13 +3,14 @@ Description=Beszel host metrics (outbound WebSocket only)
 Wants=network-online.target tailscaled.service
 After=network-online.target tailscaled.service
 ConditionPathExists=/etc/beszel-agent/agent.env
+ConditionPathExists=/etc/beszel-agent/token
 
 [Container]
 Image=docker.io/henrygd/beszel-agent@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
 Network=host
 EnvironmentFile=/etc/beszel-agent/agent.env
-Environment=DISABLE_SSH=true TOKEN_FILE=/run/secrets/beszel-agent-token SKIP_SYSTEMD=true DOCKER_HOST= PACKAGE_UPDATES_INTERVAL=0
-Secret=beszel-agent-token,type=mount,mode=0400
+Environment=DISABLE_SSH=true TOKEN_FILE=/beszel-token SKIP_SYSTEMD=true DOCKER_HOST= PACKAGE_UPDATES_INTERVAL=0
+Volume=/etc/beszel-agent/token:/beszel-token:ro,Z
 Volume=beszel-agent-data:/var/lib/beszel-agent
 DropCapability=all
 NoNewPrivileges=true

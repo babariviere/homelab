@@ -28,7 +28,7 @@ It reports host metrics, not individual services or containers.
    ```bash
    sudo -v
    read -rsp 'Beszel system token: ' beszel_token; printf '\n'
-   printf '%s' "$beszel_token" | sudo podman secret create beszel-agent-token -
+   printf '%s\n' "$beszel_token" | sudo install -m 0600 /dev/stdin /etc/beszel-agent/token
    unset beszel_token
    ```
 
@@ -53,7 +53,7 @@ It reports host metrics, not individual services or containers.
 5. Push the Quadlet change to the homelab repository and wait for the fleet
    workflow to publish the signed image. Apply the update with bootc and
    verify the booted digest and the agent after reboot. Its local config
-   and Podman secret persist; the temporary Quadlet does not.
+   and root-only token file persist; the temporary Quadlet does not.
 
 To roll back, stop the agent and move `agent.env` out of its configured path
 so it doesn't start at the next boot. Leave the monitoring data intact.
