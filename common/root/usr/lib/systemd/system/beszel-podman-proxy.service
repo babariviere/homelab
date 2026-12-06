@@ -1,0 +1,16 @@
+[Unit]
+Description=Restricted Podman metrics API for Beszel
+Requires=podman.socket
+After=podman.socket
+
+[Service]
+RuntimeDirectory=beszel-podman
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/python3 /usr/libexec/fleet/beszel-podman-proxy
+ExecStartPost=/usr/bin/timeout 5 /usr/bin/bash -c 'until test -S /run/beszel-podman/podman.sock; do sleep .05; done'
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX

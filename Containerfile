@@ -40,8 +40,16 @@ COPY cosign.pub /usr/share/fleet/cosign.pub
 RUN /usr/libexec/fleet-install-trust
 RUN --mount=type=cache,dst=/var/cache --mount=type=tmpfs,dst=/tmp \
     --mount=type=tmpfs,dst=/var/log --mount=type=tmpfs,dst=/var/lib/dnf \
-    dnf5 install -y restic htop tuned && \
+    dnf5 install -y restic htop tuned python3 xdg-dbus-proxy && \
     systemctl enable tailscaled.service tuned.service fleet-image-clean.timer bootc-fetch-apply-updates.timer
+
+RUN set -eu; test "$(uname -m)" = x86_64; work="$(mktemp -d)"; \
+    curl -fLsS --retry 3 -o "$work/agent.tar.gz" \
+      https://github.com/henrygd/beszel/releases/download/v0.21.2/beszel-agent_linux_amd64.tar.gz; \
+    printf '%s  %s\n' 0359a4c3b9d800ba865b2be4081c7f0df8ba29a8c5c0ac76e72f490f28496909 "$work/agent.tar.gz" | sha256sum -c; \
+    tar -xzf "$work/agent.tar.gz" -C "$work" beszel-agent; \
+    install -m 0755 "$work/beszel-agent" /usr/libexec/fleet/beszel-agent; \
+    rm -rf "$work"
 
 FROM fleet AS forge
 COPY hosts/forge/quadlets /usr/share/containers/systemd

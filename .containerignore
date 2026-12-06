@@ -4,6 +4,9 @@
 !common/root/usr/lib/systemd/system-preset/50-fleet-offsite.preset
 !common/root/usr/lib/systemd/system/bootc-fetch-apply-updates.service.d/10-fleet-trust.conf
 !common/root/usr/lib/systemd/system/fleet-backup.service
+!common/root/usr/lib/systemd/system/beszel-podman-proxy.service
+!common/root/usr/lib/systemd/system/beszel-systemd-proxy.service
+!common/root/usr/lib/systemd/system/beszel-agent.service
 !common/root/usr/lib/systemd/system/fleet-backup.timer
 !common/root/usr/lib/systemd/system/fleet-image-clean.service
 !common/root/usr/lib/systemd/system/fleet-image-clean.timer
@@ -14,13 +17,14 @@
 !common/root/usr/libexec/fleet-require-trust
 !common/root/usr/libexec/fleet/backrest-bootstrap
 !common/root/usr/libexec/fleet/backup
+!common/root/usr/libexec/fleet/beszel-podman-proxy
 !common/root/usr/libexec/fleet/backup-tranquil.sh
 !common/root/usr/libexec/fleet/image-clean
 !common/root/usr/libexec/fleet/offsite-copy
 !common/root/usr/share/containers/systemd/backrest.container
 !common/root/usr/share/containers/systemd/backrest.network
 !common/root/usr/share/containers/systemd/fleet-receiver.container
-!common/root/usr/share/containers/systemd/beszel-agent.container
+
 !common/root/usr/share/fleet/check-registries
 !common/root/usr/share/fleet/fleet.yaml
 !common/root/usr/share/fleet/policy.jq

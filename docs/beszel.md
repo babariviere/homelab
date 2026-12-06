@@ -4,9 +4,16 @@ Pilot on forge first. Leave home unchanged until forge reports sensible
 metrics, reconnects after an agent restart, and delivers an alert to the
 intended device. The monitoring VM is managed separately from this repo.
 
-This Quadlet uses outbound HTTPS WebSockets over the tailnet. It opens no
-agent listener and mounts neither the Podman API socket nor host journals.
-It reports host metrics, not individual services or containers.
+The fleet image runs the checksum-pinned native agent under systemd. The
+initial Quadlet could send host metrics, but Fedora's SELinux policy blocked
+its connections to the metrics sockets. The native agent uses outbound HTTPS
+WebSockets over the tailnet and exposes no listener. Two local Unix-socket
+proxies expose only the Podman stats and systemd queries needed for metrics.
+The agent does not receive the raw Podman socket or host journal access.
+Full container inspect and logs are intentionally unavailable.
+
+See upstream's [systemd guide](https://beszel.dev/guide/systemd) and
+[Podman guide](https://beszel.dev/guide/podman).
 
 ## Enroll one host
 
@@ -32,28 +39,23 @@ It reports host metrics, not individual services or containers.
    unset beszel_token
    ```
 
-4. For a pilot before the Quadlet is baked into the image, install a
-   temporary copy from the checkout. It disappears at reboot:
+4. With the signed image booted, enable the agent on the enrolled host.
+   It is not enabled by default, so unenrolled hosts don't start the proxies.
 
    ```sh
-   sudo install -D -m 0644 \
-     common/root/usr/share/containers/systemd/beszel-agent.container \
-     /run/containers/systemd/beszel-agent.container
-   sudo systemctl daemon-reload
-   sudo systemctl start beszel-agent.service
+   sudo systemctl enable --now beszel-agent.service
    sudo systemctl status beszel-agent.service --no-pager
    ```
 
-   Confirm the dashboard shows current CPU, memory, and disk readings. Compare
-   disk usage with `df -h / /var`; don't enable a disk alert for a metric that
+   Confirm the dashboard shows CPU, memory, disk, Podman containers and
+   systemd services. Compare disk usage with `df -h / /var`; don't enable a disk alert for a metric that
    does not reflect the filesystem you care about. Start with offline and
    sustained high-disk-use alerts. Test disconnect and recovery by stopping
    and restarting **only** `beszel-agent.service`, allowing for the alert
    threshold, and confirm receipt on the actual subscriber device.
-5. Push the Quadlet change to the homelab repository and wait for the fleet
-   workflow to publish the signed image. Apply the update with bootc and
-   verify the booted digest and the agent after reboot. Its local config
-   and root-only token file persist; the temporary Quadlet does not.
+5. For agent updates, wait for the fleet workflow to publish the signed
+   image. Follow the [fleet trust and bootc runbook](forge.md) and verify
+   the booted digest and the agent after reboot. Local enrollment persists.
 
-To roll back, stop the agent and move `agent.env` out of its configured path
-so it doesn't start at the next boot. Leave the monitoring data intact.
+To roll back, disable and stop the agent and stop its two proxy units.
+Leave the monitoring data intact.

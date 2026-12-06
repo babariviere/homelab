@@ -1,0 +1,20 @@
+[Unit]
+Description=Read-only systemd D-Bus methods for Beszel
+Requires=dbus.socket
+After=dbus.socket
+
+[Service]
+RuntimeDirectory=beszel-systemd
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/xdg-dbus-proxy unix:path=/run/dbus/system_bus_socket /run/beszel-systemd/system_bus_socket --filter \
+  --call=org.freedesktop.systemd1=org.freedesktop.systemd1.Manager.ListUnitsByPatterns@/org/freedesktop/systemd1 \
+  --call=org.freedesktop.systemd1=org.freedesktop.DBus.Properties.Get@/org/freedesktop/systemd1 \
+  --call=org.freedesktop.systemd1=org.freedesktop.DBus.Properties.Get@/org/freedesktop/systemd1/unit/* \
+  --call=org.freedesktop.systemd1=org.freedesktop.DBus.Properties.GetAll@/org/freedesktop/systemd1/unit/*
+ExecStartPost=/usr/bin/timeout 5 /usr/bin/bash -c 'until test -S /run/beszel-systemd/system_bus_socket; do sleep .05; done'
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
