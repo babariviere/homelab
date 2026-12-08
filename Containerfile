@@ -2,7 +2,7 @@ ARG FLEET_ROLE=home
 FROM scratch AS ctx
 COPY hosts/home/build /
 
-# The UI and the Tranquil v0.9.1 Quadlet pin must be updated together.
+# Keep the custom frontend pinned; check compatibility on server upgrades.
 FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS tranquil-ui
 WORKDIR /src
 ARG UI_REV=b3befbb2e9f285bbd683b4c50ac0f2840b642bcd615cd71c99c6e3338295f411
@@ -13,14 +13,14 @@ RUN echo '40bfd5cac721df3b0a2f7eaa5ecd2b6d9f8920df9b9c20d84c0366f36bb6ddbc  /tmp
     test -s dist/homepage.html && test -s dist/.vite/manifest.json && test -s dist/oauth-client-metadata.json
 
 # Match the Debian 13 runtime and the full default feature set of the
-# preloaded Tranquil v0.9.1 image. The patch changes no database schema.
+# preloaded Tranquil runtime image. The local patches do not change the schema.
 FROM docker.io/library/rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS tranquil-src
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git patch pkg-config libssl-dev clang mold protobuf-compiler && \
     rm -rf /var/lib/apt/lists/*
-ADD https://tangled.org/tranquil.farm/tranquil-pds/archive/41b458b5a31127b8ec9481c15156006d39b32d04.tar.gz /tmp/pds.tar.gz
-RUN echo 'b65c9666d896545bcf67e9128b409712c2abc07fb9a772e3a2dab375fd119b4a  /tmp/pds.tar.gz' | sha256sum -c - && \
+ADD https://tangled.org/tranquil.farm/tranquil-pds/archive/fbfaf64198c9a5d404d99098091a2fac1778ad52.tar.gz /tmp/pds.tar.gz
+RUN echo '26aff9f09f13220c256abf7d5985362eeca8ccdb98173f256b2fdad3efc27470  /tmp/pds.tar.gz' | sha256sum -c - && \
     tar -xzf /tmp/pds.tar.gz --strip-components=1
 
 FROM tranquil-src AS tranquil-server

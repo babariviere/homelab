@@ -12,20 +12,19 @@ the AT Protocol CLI. Run `goat --version` to check the installed version.
 ## Web frontend
 
 The Home image builds [tranquil-frontend](https://tangled.org/babariviere.com/tranquil-frontend)
-from a pinned archive. Update its revision and archive checksum in
-`Containerfile` together with the Tranquil server pin. The Quadlet mounts
+from a pinned archive. Keep its revision and archive checksum pinned in `Containerfile`; verify compatibility when bumping the server. The Quadlet mounts
 the built files read-only from `/usr/share/tranquil-pds/frontend`. Node and
 pnpm run only in the build stage.
 
 The Home build also compiles Tranquil from the pinned
-[v0.9.1 source](https://tangled.org/tranquil.farm/tranquil-pds/archive/41b458b5a31127b8ec9481c15156006d39b32d04.tar.gz)
+[v0.10.0 source](https://tangled.org/tranquil.farm/tranquil-pds/archive/fbfaf64198c9a5d404d99098091a2fac1778ad52.tar.gz)
 with the [collection counts patch](../hosts/home/build/tranquil-collection-counts.patch).
 The authenticated `com.atproto.server.checkAccountStatus` response includes
 `collectionCounts` on PostgreSQL. The query groups only the caller's indexed
 records. The frontend reads the existing `indexedRecords` field for the
-total, even on an unpatched PDS. There are no schema changes or extra ports.
+total, even on an unpatched PDS. The local patch adds no schema changes or extra ports. Upstream v0.10.0 does run PostgreSQL migrations at startup.
 The [Containerfile](../Containerfile) contains the build instructions. The
-binary mounts read-only alongside the upstream entrypoint.
+binary mounts read-only and overrides the entrypoint of the existing Debian 13 runtime image.
 
 ### Server dependency review
 
@@ -53,7 +52,7 @@ Use the booted image's Quadlet for the fleet binary, frontend and
 `DNSOption=single-request-reopen`. Check the generated service after a
 daemon reload. The entrypoint should end in `tranquil-pds-fleet`,
 `FRONTEND_DIR` should point to the mounted image directory, and the DNS
-option must be present. The healthcheck uses the upstream binary. Check
+option must be present. The healthcheck uses the same mounted binary. Check
 the public homepage, OAuth client metadata and `describeServer`.
 
 Do not copy the legacy frontend mounts or resolver drop-in into a new
@@ -65,6 +64,8 @@ The image sets `RUST_LOG=info`. For an image without this setting,
 use `RUST_LOG=info` in the existing root-only site file rather than a
 Quadlet drop-in. Remove that fallback after booting an image with the
 logging default. Keep private network drop-ins in place.
+
+Before starting v0.10.0, verify a matching pre-upgrade backup of PostgreSQL and blobs in isolation. An OS rollback alone does not undo the database migrations; do not start v0.9.1 against the upgraded database. If recovery is required, restore the pre-upgrade database and blobs together before starting the old service.
 
 ## One owner, one account
 
@@ -81,7 +82,7 @@ backup sender. A published candidate is not a running deployment. Confirm
 the booted digest and inspect `systemctl cat tranquil-pds tranquil-db`.
 On Home, in a root shell:
 
-1. Preload the [pinned Tranquil release](https://atcr.io/r/tranquil.farm/tranquil-pds?tag=v0.9.1).
+1. Preload the [pinned Tranquil runtime image](https://atcr.io/r/tranquil.farm/tranquil-pds?tag=v0.9.1).
    Install the [ATCR credential helper](https://tangled.org/evan.jarrett.net/at-container-registry/tags/v0.1.4)
    on Home's root PATH. Merge `"atcr.io": "atcr"` into the `credHelpers`
    object in `/root/.docker/config.json`; preserve all other entries.

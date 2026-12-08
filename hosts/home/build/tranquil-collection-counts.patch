@@ -1,3 +1,48 @@
+diff --git a/crates/tranquil-api-server/src/account_status.rs b/crates/tranquil-api-server/src/account_status.rs
+index 6ac36fb..e8831c4 100644
+--- a/crates/tranquil-api-server/src/account_status.rs
++++ b/crates/tranquil-api-server/src/account_status.rs
+@@ -7,6 +7,7 @@ use jacquard_repo::storage::BlockStore;
+ use k256::ecdsa::SigningKey;
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
++use std::collections::BTreeMap;
+ use std::str::FromStr;
+ use std::sync::Arc;
+ use std::sync::atomic::{AtomicUsize, Ordering};
+@@ -21,6 +22,7 @@ use tranquil_pds::oauth::scopes::{AccountAction, AccountAttr};
+ use tranquil_pds::plc::PlcClient;
+ use tranquil_pds::state::AppState;
+ use tranquil_pds::types::{PlainPassword, Tid};
++use tranquil_types::Nsid;
+ use uuid::Uuid;
+
+ #[derive(Serialize)]
+@@ -33,6 +35,8 @@ pub struct CheckAccountStatusOutput {
+     pub repo_rev: Option<Tid>,
+     pub repo_blocks: i64,
+     pub indexed_records: i64,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub collection_counts: Option<BTreeMap<Nsid, i64>>,
+     pub private_state_values: i64,
+     pub expected_blobs: i64,
+     pub imported_blobs: i64,
+@@ -112,6 +116,13 @@ pub async fn check_account_status(
+         repo_rev,
+         repo_blocks: block_count,
+         indexed_records: record_count,
++        collection_counts: state
++            .repos
++            .repo
++            .collection_counts(user_id)
++            .await
++            .ok()
++            .flatten(),
+         private_state_values: 0,
+         expected_blobs,
+         imported_blobs,
+diff --git a/crates/tranquil-db-traits/src/repo.rs b/crates/tranquil-db-traits/src/repo.rs
+index d8e2fa3..ed9e4bd 100644
 --- a/crates/tranquil-db-traits/src/repo.rs
 +++ b/crates/tranquil-db-traits/src/repo.rs
 @@ -1,6 +1,7 @@
@@ -7,11 +52,11 @@
 +use std::collections::BTreeMap;
  use tranquil_types::{AtUri, CidLink, Did, Handle, Nsid, Rkey, Tid};
  use uuid::Uuid;
- 
-@@ -411,6 +412,13 @@
- 
+
+@@ -414,6 +415,13 @@ pub trait RepoRepository: Send + Sync {
+
      async fn count_records(&self, repo_id: Uuid) -> Result<i64, DbError>;
- 
+
 +    async fn collection_counts(
 +        &self,
 +        _repo_id: Uuid,
@@ -20,22 +65,24 @@
 +    }
 +
      async fn count_all_records(&self) -> Result<i64, DbError>;
- 
+
      async fn get_record_by_cid(&self, cid: &CidLink)
+diff --git a/crates/tranquil-db/src/postgres/repo.rs b/crates/tranquil-db/src/postgres/repo.rs
+index dcb05e0..6650c62 100644
 --- a/crates/tranquil-db/src/postgres/repo.rs
 +++ b/crates/tranquil-db/src/postgres/repo.rs
-@@ -2,6 +2,7 @@
+@@ -2,6 +2,7 @@ use async_trait::async_trait;
  use chrono::{DateTime, Utc};
  use futures::{StreamExt, TryStreamExt};
  use sqlx::PgPool;
 +use std::collections::BTreeMap;
  use tranquil_db_traits::{
-     AccountStatus, CommitEventData, DbError, EventBlockInline, EventBlocks, FullRecordInfo,
-     ImportBlock, ImportRecord, ImportRepoError, PruneCount, RecordInfo, RecordWithTakedown,
-@@ -696,6 +697,25 @@
+     AccountStatus, BLOCK_GC_GRACE_HOURS, CommitEventData, DbError, EventBlockInline, EventBlocks,
+     FullRecordInfo, ImportBlock, ImportRecord, ImportRepoError, PruneCount, RecordInfo,
+@@ -762,6 +763,25 @@ impl RepoRepository for PostgresRepoRepository {
          Ok(count)
      }
- 
+
 +    async fn collection_counts(
 +        &self,
 +        repo_id: Uuid,
@@ -58,44 +105,3 @@
      async fn count_all_records(&self) -> Result<i64, DbError> {
          let count = sqlx::query_scalar!(r#"SELECT COUNT(*) as "count!" FROM records"#)
              .fetch_one(&self.pool)
---- a/crates/tranquil-api-server/src/account_status.rs
-+++ b/crates/tranquil-api-server/src/account_status.rs
-@@ -7,6 +7,7 @@
- use k256::ecdsa::SigningKey;
- use serde::{Deserialize, Serialize};
- use serde_json::Value;
-+use std::collections::BTreeMap;
- use std::str::FromStr;
- use std::sync::Arc;
- use std::sync::atomic::{AtomicUsize, Ordering};
-@@ -21,6 +22,7 @@
- use tranquil_pds::plc::PlcClient;
- use tranquil_pds::state::AppState;
- use tranquil_pds::types::{PlainPassword, Tid};
-+use tranquil_types::Nsid;
- use uuid::Uuid;
- 
- #[derive(Serialize)]
-@@ -33,6 +35,8 @@
-     pub repo_rev: Option<Tid>,
-     pub repo_blocks: i64,
-     pub indexed_records: i64,
-+    #[serde(skip_serializing_if = "Option::is_none")]
-+    pub collection_counts: Option<BTreeMap<Nsid, i64>>,
-     pub private_state_values: i64,
-     pub expected_blobs: i64,
-     pub imported_blobs: i64,
-@@ -112,6 +116,13 @@
-         repo_rev,
-         repo_blocks: block_count,
-         indexed_records: record_count,
-+        collection_counts: state
-+            .repos
-+            .repo
-+            .collection_counts(user_id)
-+            .await
-+            .ok()
-+            .flatten(),
-         private_state_values: 0,
-         expected_blobs,
-         imported_blobs,

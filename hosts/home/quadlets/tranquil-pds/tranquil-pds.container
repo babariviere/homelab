@@ -5,11 +5,11 @@ Requires=tranquil-db.service
 After=tranquil-db.service
 
 [Container]
-# v0.9.1, preloaded by the operator (see docs/tranquil-pds.md).
+# Preloaded Debian 13 runtime only; the mounted binary supplies the server version.
 Image=atcr.io/tranquil.farm/tranquil-pds@sha256:5c4472f8bdd4b0b698a79b2f9ab451822f933d6345ec623ae9ccbd9bbadbd0d0
 Pull=never
 ContainerName=tranquil-pds
-# v0.9.1 with the account-status collection counts extension (no migrations).
+# v0.10.0 with the account-status collection counts extension.
 Volume=/usr/libexec/tranquil-pds/tranquil-pds:/usr/local/bin/tranquil-pds-fleet:ro
 Entrypoint=/usr/local/bin/tranquil-pds-fleet
 User=65532:65532
@@ -30,7 +30,7 @@ Secret=tranquil-jwt-secret,type=env,target=JWT_SECRET
 Secret=tranquil-dpop-secret,type=env,target=DPOP_SECRET
 Secret=tranquil-smtp-password,type=env,target=MAIL_SMARTHOST_PASSWORD
 Volume=%S/tranquil-pds/blobs:/var/lib/tranquil-pds/blobs:U,Z
-HealthCmd=["/usr/local/bin/tranquil-pds", "healthcheck"]
+HealthCmd=["/usr/local/bin/tranquil-pds-fleet", "healthcheck"]
 HealthInterval=30s
 HealthTimeout=10s
 HealthStartPeriod=30s
