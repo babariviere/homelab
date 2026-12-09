@@ -17,6 +17,21 @@ case "${FLEET_ROLE:?}" in
     ;;
   *) exit 2 ;;
 esac
+# Operators may opt additional /etc files into the encrypted backup without
+# storing the paths or contents in the fleet repository.
+manifest=fleet-backup/extra-configs.list
+if [[ -e /etc/$manifest || -L /etc/$manifest ]]; then
+    [[ -f /etc/$manifest && $(realpath -e "/etc/$manifest") = "/etc/$manifest" ]]
+    configs+=("$manifest")
+    while IFS= read -r entry || [[ -n $entry ]]; do
+        [[ -z $entry || $entry == \#* ]] && continue
+        if [[ ! $entry =~ ^[[:alnum:]_][[:alnum:]_.-]*(/[[:alnum:]_][[:alnum:]_.-]*)*$ || $entry == fleet-backup/* ]]; then
+            echo "Invalid extra backup config path" >&2
+            exit 1
+        fi
+        configs+=("$entry")
+    done < "/etc/$manifest"
+fi
 # Never include incoming peer backups, the whole container store, or restic credentials.
 work=/var/lib/fleet-backup-work
 install -d -m 0700 "$work"
