@@ -88,3 +88,6 @@ origin response. Confirm an allowed identity can sign in and a disallowed
 identity cannot. For intentionally public protocol endpoints such as the
 PDS, verify the expected public response instead of requiring interactive
 Access login.
+
+See [Public ingress cutover](../../docs/public-ingress.md) for staging a separate
+listener while Cloudflare Tunnel remains active.
