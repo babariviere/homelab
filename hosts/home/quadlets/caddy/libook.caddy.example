@@ -1,0 +1,12 @@
+# Replace both domains and delegate the DNS challenge to the target below.
+library.example.net {
+ tls {
+  dns cloudflare {env.CF_API_TOKEN}
+  dns_challenge_override_domain _acme-challenge.libook-cert.example.org
+  resolvers 1.1.1.1
+ }
+ reverse_proxy libook:8080
+}
+http://library.example.net {
+ redir https://library.example.net{uri} 308
+}

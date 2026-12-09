@@ -29,8 +29,14 @@ records as the rollback path until each service passes from outside the LAN.
    five staged sites over trusted TLS; the full CAR also passed through the
    temporary test listener. These were local checks, not WAN acceptance tests.
 
-libook uses a separate DNS zone and stays on the tunnel until its certificate
-and renewal are ready. Keep its hostname unchanged for clients. Piper's
+libook uses a separate DNS zone. To let Home renew its certificate with the
+existing DNS credential, create a DNS-only `_acme-challenge` CNAME in that
+zone pointing to a dedicated `_acme-challenge` name in the zone Caddy can edit.
+Set the same target in `dns_challenge_override_domain` using
+`hosts/home/quadlets/caddy/libook.caddy.example` and install the rendered file
+as `/etc/caddy-public/sites/libook.caddy`. Leave its traffic on the tunnel
+until trusted HTTPS works directly through the WAN. Keep its hostname unchanged
+for clients. Piper's
 Spotify callback and the Indigo and PDS OAuth URLs must also stay unchanged.
 
 ## Prepare the forwarding target
@@ -46,8 +52,8 @@ edge to every interface or repurpose the private Caddy listener on port 443.
 For HTTP-to-HTTPS redirects, also publish
 `PublishPort=<home-lan-ip>:18080:80/tcp`. The example sends an HTTP 308 only
 for the listed public sites and returns 404 for other hosts. Test with an
-explicit HTTP URL before forwarding. Add libook to the redirect list only
-when its HTTPS site is ready.
+explicit HTTP URL before forwarding. The libook site fragment includes its
+own redirect.
 
 ## WAN handoff and rollback
 
