@@ -33,6 +33,16 @@ libook uses a separate DNS zone and stays on the tunnel until its certificate
 and renewal are ready. Keep its hostname unchanged for clients. Piper's
 Spotify callback and the Indigo and PDS OAuth URLs must also stay unchanged.
 
+## Prepare the forwarding target
+
+Add a second `PublishPort` mapping to the public Quadlet, using only Home's
+Servers VLAN address: `PublishPort=<home-lan-ip>:18443:443/tcp`. Keep the
+loopback binding for diagnostics. Once configured, add `[Install]` with
+`WantedBy=multi-user.target`, reload systemd, and restart `caddy-public`.
+From Forge, repeat the trusted HTTPS checks against the Home LAN address
+and confirm private Host headers are still rejected. Do not bind the public
+edge to every interface or repurpose the private Caddy listener on port 443.
+
 ## WAN handoff and rollback
 
 - Verify the existing UniFi TCP 443 rule and the new Home listener address,
