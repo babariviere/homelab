@@ -44,3 +44,11 @@ spindle.example.org {
  }
 }
 import /etc/caddy/sites/*.caddy
+
+# Only redirect known public hosts. No HTTP backend routes.
+http://pds.example.org, http://piper.example.org, http://indigo.example.org, http://knot.example.org, http://spindle.example.org {
+ redir https://{host}{uri} 308
+}
+http:// {
+ respond 404
+}

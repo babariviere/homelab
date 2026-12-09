@@ -43,15 +43,21 @@ From Forge, repeat the trusted HTTPS checks against the Home LAN address
 and confirm private Host headers are still rejected. Do not bind the public
 edge to every interface or repurpose the private Caddy listener on port 443.
 
+For HTTP-to-HTTPS redirects, also publish
+`PublishPort=<home-lan-ip>:18080:80/tcp`. The example sends an HTTP 308 only
+for the listed public sites and returns 404 for other hosts. Test with an
+explicit HTTP URL before forwarding. Add libook to the redirect list only
+when its HTTPS site is ready.
+
 ## WAN handoff and rollback
 
 - Verify the existing UniFi TCP 443 rule and the new Home listener address,
-  host firewall, and WAN IPv4/IPv6 rules. Move only TCP 443 to the isolated
-  public listener, not to the existing Caddy wildcard. Leave Knot's separate
+  host firewall, and WAN IPv4/IPv6 rules. Map WAN TCP 443 to Home's port 18443 and WAN
+  TCP 80 to Home's port 18080. Do not forward to the existing Caddy wildcard. Leave Knot's separate
   Git SSH rule untouched. Keep Forge Caddy running with TLS for both upstreams;
   verify certificate renewal on Forge after it no longer receives WAN 443.
 - Check Knot clone/push and a Spindle build with live logs from outside. If
-  either breaks, restore the previous UniFi TCP 443 forward.
+  either breaks, restore the previous UniFi TCP 443 forward and revert the TCP 80 rule.
 - Move the tunnel hostnames one at a time in the existing DNS zones. Use a
   DNS-only WAN origin record for the PDS to bypass Cloudflare's HTTP proxy
   timeout. Recheck OAuth, a full external CAR download, the Spotify callback,
