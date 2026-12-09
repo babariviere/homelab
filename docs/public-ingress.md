@@ -55,6 +55,19 @@ for the listed public sites and returns 404 for other hosts. Test with an
 explicit HTTP URL before forwarding. The libook site fragment includes its
 own redirect.
 
+## Wi-Fi access via the public hostname
+
+If cellular works but Wi-Fi times out before TLS, test the WAN IP and the
+Home listener separately using `curl --resolve` and `curl --connect-to`,
+respectively. In the observed failure, the gateway forwarded Wi-Fi SYNs to
+Home's Servers interface with their original source, while Home's return
+route to Wi-Fi used its other interface. A targeted UniFi Masquerade rule
+fixed HTTPS for a test client. Use the Servers network as the egress, the
+intended Wi-Fi clients as the IPv4 source, and only Home TCP 18443 as the
+destination. Leave the translated port unset. Test normal HTTPS and a real
+libook device sync before retiring the tunnel. If plain HTTP also needs
+loopback, use a separate equivalent rule for Home TCP 18080.
+
 ## WAN handoff and rollback
 
 - Verify the existing UniFi TCP 443 rule and the new Home listener address,
