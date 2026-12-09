@@ -9,7 +9,7 @@ case "${FLEET_ROLE:?}" in
   home)
     piper_data=lib/containers/storage/volumes/piper-data/_data
     paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi "$piper_data")
-    configs=(piper/site.env piper/credentials.env caddy/Caddyfile cloudflared/config.yml libook/config.toml)
+    configs=(piper/site.env piper/credentials.env caddy/Caddyfile libook/config.toml)
     ;;
   forge)
     paths=(lib/knot lib/spindle-vm)

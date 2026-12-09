@@ -73,9 +73,9 @@ signing keys, and recovery credentials.
 
 ## Piper and site configuration
 
-Home includes the rootful `piper-data` volume and stages five required files from
+Home includes the rootful `piper-data` volume and stages four required files from
 `/etc`: `piper/site.env`, `piper/credentials.env`, `caddy/Caddyfile`,
-`cloudflared/config.yml`, and `libook/config.toml`. Forge stages
+and `libook/config.toml`. Forge stages
 `/etc/forge/Caddyfile` and `/etc/knot/config.toml`. A missing
 or symlinked site file fails the run. Do not edit these files during backup.
 
