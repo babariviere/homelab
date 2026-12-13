@@ -4,7 +4,7 @@ ConditionPathExists=/etc/piper/credentials.env
 ConditionPathExists=/etc/piper/site.env
 
 [Container]
-Image=ghcr.io/teal-fm/piper:v0.3.1@sha256:1935c01c781420efb70e631d4975c6119b250c08282d96b4c324c76bf8b4066a
+Image=ghcr.io/teal-fm/piper:v0.4.0@sha256:90cfdd5d25963750357cdd93433c13f6e8dc87bb1bcecf05a7c28e27a38b8117
 ContainerName=piper
 Network=piper-ingress.network
 Volume=piper-data:/db

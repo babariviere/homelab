@@ -10,6 +10,26 @@ Check for a host-local Piper service mask and remove it when ready.
 Update both host-local proxy configs from the [ingress examples](../hosts/home/INGRESS.md).
 Keep existing Piper env files, Podman secrets and the database volume.
 
+### v0.4.0 volume ownership cutover
+
+Do not promote this image unattended on an existing host. Coordinate the
+cutover with the bootc updater so the old container cannot restart after
+ownership changes. The new image needs UID/GID `1000:1000` on `/db`.
+
+1. Record the running image and volume ownership. Confirm the named volume
+   is dedicated to Piper and check for symlinks or nested mounts before any
+   recursive ownership change. Stop Piper and confirm the container is down.
+2. Save the whole stopped volume, including any SQLite sidecars, outside the
+   volume with root-only access. Verify a separate copy of the snapshot with
+   SQLite `PRAGMA integrity_check` before changing the live volume.
+3. Set the dedicated volume directory and its contents to `1000:1000`.
+   Start the new pinned image. Check the service, public OAuth metadata, and
+   a new scrobble before re-enabling unattended updates.
+4. If cutover fails, stop the new container. Restore the verified pre-upgrade
+   snapshot, including its previous ownership, and boot or start the old
+   pinned image. Do not copy a new-version WAL over the restored database.
+   Writes after the snapshot are not included in this rollback.
+
 ### Older installations with secrets in credentials.env
 
 Before starting the new unit, migrate the **existing** values to the
