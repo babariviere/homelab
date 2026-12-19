@@ -3,7 +3,7 @@ FROM scratch AS ctx
 COPY hosts/home/build /
 
 # Keep the custom frontend pinned; check compatibility on server upgrades.
-FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS tranquil-ui
+FROM docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS tranquil-ui
 WORKDIR /src
 ARG UI_REV=b3befbb2e9f285bbd683b4c50ac0f2840b642bcd615cd71c99c6e3338295f411
 ADD https://tangled.org/babariviere.com/tranquil-frontend/archive/${UI_REV}.tar.gz /tmp/ui.tar.gz
