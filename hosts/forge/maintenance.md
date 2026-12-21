@@ -1,6 +1,6 @@
 ### Knot release review
 
-The Quadlet pins the index for the [v1.20.1 release](https://atcr.io/r/tangled.org/knot?tag=v1.20.1).
+The Quadlet pins the index for the [v1.20.2 release](https://atcr.io/r/tangled.org/knot?tag=v1.20.2).
 Preload the exact `Image=` reference, not the older `:2` tag.
 `check-updates` compares the running pinned reference with the index for
 `:latest`. A difference calls for review, not an automatic pull or restart.
@@ -9,9 +9,10 @@ child manifest with the index digest.
 
 [GHSA-35g8-35p8-c8fw](https://github.com/advisories/GHSA-35g8-35p8-c8fw)
 affects russh through 0.63.1. The first fixed version is 0.63.2.
-Upstream Knot v1.20.1 locks 0.61.2. The release image pin does **not**
-establish a fix. The local fallback applies `knot/russh-0.63.patch` to
-that source before its locked build. The patch locks russh 0.63.3 and
+Upstream Knot v1.20.2 locks russh 0.66.1. Verify the published image
+against that source before rollout; the index alone does not establish a fix.
+The older local fallback applies `knot/russh-0.63.patch` to v1.20.1
+before its locked build. The patch locks russh 0.63.3 and
 adapts Knot to its channel-open API. Build from this directory:
 
     podman build --pull=always --no-cache -f knot/Containerfile -t localhost/knot:candidate knot/

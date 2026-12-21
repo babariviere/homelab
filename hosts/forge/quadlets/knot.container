@@ -4,8 +4,8 @@ ConditionPathExists=/etc/knot/config.toml
 After=network-online.target
 
 [Container]
-# v1.20.1 multi-platform index. Do not substitute the amd64 child digest.
-Image=atcr.io/tangled.org/knot@sha256:fc8e4e04a5c9d66e777746a453aa4454605ee1a12856d1b53337f435d5ee066f
+# v1.20.2 multi-platform index. Do not substitute the amd64 child digest.
+Image=atcr.io/tangled.org/knot@sha256:6edc87055bc220e3b31f97d8d4d1965e22cfabb9ab37914cb3412c300edca826
 Secret=knot-master-key,type=env,target=KNOT_MASTER_KEY
 Volume=/etc/knot/config.toml:/etc/knot/config.toml:ro,Z
 Volume=/var/lib/knot:/data:Z
