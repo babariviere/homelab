@@ -35,6 +35,7 @@
 !hosts/forge/forge-build-clean.timer
 !hosts/forge/quadlets/forge-caddy.container
 !hosts/forge/quadlets/knot.container
+!hosts/forge/quadlets/knot.container.d/10-credential-home.conf
 !hosts/forge/quadlets/spindle-vm.container
 !hosts/forge/quadlets/spindle-vm.network
 !hosts/home/build/build.sh
@@ -79,3 +80,4 @@
 !hosts/home/quadlets/tranquil-pds/tranquil-db.network
 !hosts/home/quadlets/tranquil-pds/tranquil-ingress.network
 !hosts/home/quadlets/tranquil-pds/tranquil-pds.container
+!hosts/home/quadlets/tranquil-pds/tranquil-pds.container.d/10-credential-home.conf
