@@ -182,16 +182,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796288735,
-        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
-        "owner": "NixOS",
+        "lastModified": 1781216227,
+        "narHash": "sha256-9mUW6gNwoN2SWc/l0fW4svPNOulXLl8ijqKyeSOGgJE=",
+        "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "rev": "a0374025a863d007d98e3297f6aa46cc3141c2f0",
         "type": "github"
       },
       "original": {
-        "owner": "NixOS",
-        "ref": "nixos-26.11",
+        "owner": "nixos",
+        "ref": "nixos-26.05",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -212,26 +212,12 @@
         "type": "github"
       }
     },
-    "nixpkgs_2": {
-      "locked": {
-        "lastModified": 1796369363,
-        "narHash": "sha256-ZFSdGT2a6iMRkmZY7tVc6Tuxuh2+udijk/COzwU+9Uo=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "64ac961a07ffd23b52f06ae9f6e6fc84dad7906e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "ref": "nixos-26.05",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs",
-        "spindle-exe": "spindle-exe",
+        "nixpkgs": [
+          "tangled",
+          "nixpkgs"
+        ],
         "tangled": "tangled"
       }
     },
@@ -266,28 +252,6 @@
       "original": {
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
-      }
-    },
-    "spindle-exe": {
-      "inputs": {
-        "nixpkgs": [
-          "spindle-exe",
-          "tangled",
-          "nixpkgs"
-        ],
-        "tangled": [
-          "tangled"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796232390,
-        "narHash": "sha256-mJQlYNmjITsF5Hw9u4ZfFEnyHQXxNN4i7mhtP98lCDE=",
-        "type": "tarball",
-        "url": "https://tangled.org/did:plc:gqpmmwx4cxyxgpoohhztsr5v/archive/13970b6b177367430bd97211eac2fad2171f1377bc733d2dfa3fe41579323573.tar.gz?prefix=spindle-exe-main"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://tangled.org/babariviere.com/spindle-exe/archive/main.tar.gz"
       }
     },
     "sqlite-lib-src": {
@@ -329,7 +293,7 @@
         "ibm-plex-mono-src": "ibm-plex-mono-src",
         "indigo": "indigo",
         "microvm": "microvm",
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": "nixpkgs",
         "nixpkgs-pds": "nixpkgs-pds",
         "sqlite-lib-src": "sqlite-lib-src",
         "timeless-fonts-src": "timeless-fonts-src"
