@@ -10,6 +10,13 @@ case "${FLEET_ROLE:?}" in
     piper_data=lib/containers/storage/volumes/piper-data/_data
     paths=(lib/homeassistant lib/matter-server lib/paperless lib/silverbullet lib/syncthing lib/libook lib/suwayomi "$piper_data")
     configs=(piper/site.env piper/credentials.env caddy/Caddyfile libook/config.toml)
+    # Folkbranch is optional on a freshly provisioned host.
+    if [[ -d lib/containers/storage/volumes/folkbranch-data/_data ]]; then
+        paths+=(lib/containers/storage/volumes/folkbranch-data/_data)
+    fi
+    if [[ -f /etc/folkbranch/site.env ]]; then
+        configs+=(folkbranch/site.env)
+    fi
     ;;
   forge)
     paths=(lib/knot lib/spindle-vm)
