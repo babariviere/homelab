@@ -1,0 +1,23 @@
+[Unit]
+Description=Folkbranch family archive
+ConditionPathExists=/etc/folkbranch/site.env
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=300
+
+[Container]
+Image=ghcr.io/danarkhipov/folkbranch:1.12.0@sha256:8948c730d7ab5bdc8283969728deb620abf3cf44e9ac8e9e05cdabbee7096b53
+ContainerName=folkbranch
+Network=folkbranch-ingress.network
+EnvironmentFile=/etc/folkbranch/site.env
+# Created out of band from the host's root-only secret store:
+#   podman secret create folkbranch-auth-secret -
+Secret=folkbranch-auth-secret,type=env,target=BETTER_AUTH_SECRET
+Environment=DATA_DIR=/data PORT=3000 HOSTNAME=0.0.0.0
+Volume=folkbranch-data:/data
+
+[Install]
+WantedBy=multi-user.target

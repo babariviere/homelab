@@ -54,6 +54,9 @@
 !hosts/home/quadlets/cloudflared/config.yml.example
 !hosts/home/quadlets/fleet-tailnet/fleet-tailnet-receiver.container
 !hosts/home/quadlets/fleet-tailnet/receiver-start.sh
+!hosts/home/quadlets/folkbranch/folkbranch.container
+!hosts/home/quadlets/folkbranch/folkbranch-ingress.network
+!hosts/home/quadlets/folkbranch/site.env.example
 !hosts/home/quadlets/homeassistant.container
 !hosts/home/quadlets/homeassistant.container.d/20-log-limit.conf
 !hosts/home/quadlets/libook/config.toml.example
