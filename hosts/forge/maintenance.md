@@ -1,6 +1,6 @@
 ### Knot release review
 
-The Quadlet pins the index for the [v1.20.2 release](https://atcr.io/r/tangled.org/knot?tag=v1.20.2).
+The Quadlet pins the index for the [v1.21.0 release](https://atcr.io/r/tangled.org/knot?tag=v1.21.0). This release adds private repositories.
 Preload the exact `Image=` reference, not the older `:2` tag.
 `check-updates` compares the running pinned reference with the index for
 `:latest`. A difference calls for review, not an automatic pull or restart.

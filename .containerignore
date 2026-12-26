@@ -36,6 +36,7 @@
 !hosts/forge/quadlets/forge-caddy.container
 !hosts/forge/quadlets/knot.container
 !hosts/forge/quadlets/knot.container.d/10-credential-home.conf
+!hosts/forge/quadlets/knot.container.d/20-v1.21.0.conf
 !hosts/forge/quadlets/spindle-vm.container
 !hosts/forge/quadlets/spindle-vm.container.d/10-official-spindle.conf
 !hosts/forge/quadlets/spindle-vm.network
