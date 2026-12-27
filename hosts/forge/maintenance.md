@@ -26,6 +26,13 @@ resolved russh version, then review the new release index digest.
 
 ### Spindle maintenance
 
+The VM root is a sparse 64 GiB qcow2; after growing the image with
+`qemu-img resize`, the guest's `resize-spindle-root` unit grows the ext4
+root online before spindle starts. From NixOS 26.11 the QEMU launcher uses
+virtiofsd, so the container drop-in must keep the virtiofsd capabilities
+and add `/dev/fuse` (`hosts/forge/quadlets/spindle-vm.container.d/20-virtiofs-cap.conf`).
+Do not grow the old 24 GiB root without checking free space inside the guest.
+
 In `hosts/forge/spindle`, run `nix flake update nixpkgs` for the NixOS
 26.11 coordinator guest. Keep `system.stateVersion` at 26.05 for the
 existing disk. Tangled's workflow microVM uses its own 26.05 input:

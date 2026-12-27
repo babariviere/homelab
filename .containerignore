@@ -39,6 +39,7 @@
 !hosts/forge/quadlets/knot.container.d/20-v1.21.0.conf
 !hosts/forge/quadlets/spindle-vm.container
 !hosts/forge/quadlets/spindle-vm.container.d/10-official-spindle.conf
+!hosts/forge/quadlets/spindle-vm.container.d/20-virtiofs-cap.conf
 !hosts/forge/quadlets/spindle-vm.network
 !hosts/home/build/build.sh
 !hosts/home/build/firewalld/zones/FedoraServer.xml
