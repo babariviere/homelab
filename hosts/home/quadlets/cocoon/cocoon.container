@@ -16,9 +16,8 @@ Secret=cocoon-session-secret,type=env,target=COCOON_SESSION_SECRET
 Secret=cocoon-smtp-password,type=env,target=COCOON_SMTP_PASS
 Volume=/etc/cocoon/keys:/keys:ro,Z
 Volume=%S/cocoon/data:/data/cocoon:U,Z
-# Migration-only loopback listener. Public pds.babariviere.com stays on Tranquil
-# until the cutover; remove this publish after the migration if unneeded.
-PublishPort=127.0.0.1:18445:8080
+# No published port: caddy-public reaches cocoon:8080 on tranquil-ingress,
+# and the migration runner uses Cocoon's network address on that bridge.
 HealthCmd=["/usr/bin/curl","-f","http://localhost:8080/xrpc/_health"]
 HealthInterval=30s
 HealthTimeout=10s
