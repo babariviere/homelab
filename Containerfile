@@ -14,7 +14,7 @@ RUN echo '40bfd5cac721df3b0a2f7eaa5ecd2b6d9f8920df9b9c20d84c0366f36bb6ddbc  /tmp
 
 # Match the Debian 13 runtime and the full default feature set of the
 # preloaded Tranquil runtime image. The local patches do not change the schema.
-FROM docker.io/library/rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS tranquil-src
+FROM docker.io/library/rust:1.101.0-slim-trixie@sha256:a0a889b16d00a64526373e9066a2b276b9ed8d4ca2c9e0c9607dbfeaab4db411 AS tranquil-src
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git patch pkg-config libssl-dev clang mold protobuf-compiler && \
