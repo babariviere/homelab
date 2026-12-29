@@ -1,23 +1,22 @@
 [Unit]
-Description=Cocoon AT Protocol personal data server
+Description=Kakuna AT Protocol personal data server
 After=network-online.target
 Wants=network-online.target
 
 [Container]
-Image=ghcr.io/haileyok/cocoon@sha256:4e0084d0acd90df4800e33fabb4a2e4bd21bc83453910b9de958b181eaef3f61
-ContainerName=cocoon
+Image=ghcr.io/socialdept/kakuna-pds@sha256:c487bdb926dbddb1985d393d6c327d968499debf2ccf0f3d06b30bc513db716d
+ContainerName=kakuna
 User=65532:65532
-# Shares the PDS ingress network so caddy-public can switch pds.babariviere.com
-# from Tranquil to Cocoon at cutover without another network.
+# Shares the PDS ingress network so caddy-public reaches kakuna:8080.
 Network=tranquil-ingress.network
 EnvironmentFile=/etc/cocoon/site.env
+Environment=KAKUNA_FRONTEND=kakuna
 Secret=cocoon-admin-password,type=env,target=COCOON_ADMIN_PASSWORD
 Secret=cocoon-session-secret,type=env,target=COCOON_SESSION_SECRET
 Secret=cocoon-smtp-password,type=env,target=COCOON_SMTP_PASS
 Volume=/etc/cocoon/keys:/keys:ro,Z
 Volume=%S/cocoon/data:/data/cocoon:U,Z
-# No published port: caddy-public reaches cocoon:8080 on tranquil-ingress,
-# and the migration runner uses Cocoon's network address on that bridge.
+# No published port: caddy-public reaches kakuna:8080 on tranquil-ingress.
 HealthCmd=["/usr/bin/curl","-f","http://localhost:8080/xrpc/_health"]
 HealthInterval=30s
 HealthTimeout=10s
