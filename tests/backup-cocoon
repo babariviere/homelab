@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Local layout fixture only. No mounts, containers, credentials or hosts.
+set -euo pipefail
+umask 077
+source common/root/usr/libexec/fleet/backup-cocoon.sh
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+work=$tmp/lib/fleet-backup-work
+mkdir -p lib/cocoon/data keys
+echo fixture > site.env
+echo fixture > lib/cocoon/data/cocoon.db
+echo fixture > keys/rotation.key
+echo fixture > keys/jwk.key
+cocoon_prepare "$PWD/site.env" "$work" "$PWD"
+cmp keys/rotation.key "$work/cocoon/keys/rotation.key"
+[[ $(stat -c %a "$work/cocoon/keys/rotation.key") = 600 ]]
+cocoon_validate
+reject() {
+    if "$@"; then echo "Unexpected success: $*" >&2; exit 1; fi
+}
+ln -s /elsewhere keys/link
+reject cocoon_prepare "$PWD/site.env" "$work" "$PWD"
+rm keys/link
+findmnt() { echo "$PWD/lib/cocoon/data"; }
+reject cocoon_prepare "$PWD/site.env" "$work" "$PWD"
+rm lib/cocoon/data/cocoon.db
+reject cocoon_validate
+echo 'Cocoon backup layout checks passed'

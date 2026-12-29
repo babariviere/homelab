@@ -4,7 +4,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Container]
-Image=ghcr.io/haileyok/cocoon@sha256:1066a11806cf4a51272ec67f962b526ce30702eddb2989ac9be5d107aa3c5331
+Image=ghcr.io/haileyok/cocoon@sha256:4e0084d0acd90df4800e33fabb4a2e4bd21bc83453910b9de958b181eaef3f61
 ContainerName=cocoon
 User=65532:65532
 # Shares the PDS ingress network so caddy-public can switch pds.babariviere.com

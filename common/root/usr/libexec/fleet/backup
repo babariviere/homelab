@@ -17,6 +17,10 @@ case "${FLEET_ROLE:?}" in
     if [[ -f /etc/folkbranch/site.env ]]; then
         configs+=(folkbranch/site.env)
     fi
+    # Cocoon is optional on hosts not yet running the PDS migration.
+    if [[ -f /etc/cocoon/site.env ]]; then
+        configs+=(cocoon/site.env)
+    fi
     ;;
   forge)
     paths=(lib/knot lib/spindle-vm)
@@ -58,6 +62,13 @@ if [[ $FLEET_ROLE = home && ( -e /etc/tranquil-pds/site.env || -L /etc/tranquil-
     tranquil=true
     tranquil_prepare /etc/tranquil-pds/site.env "$work" /var
 fi
+cocoon=false
+if [[ $FLEET_ROLE = home && ( -e /etc/cocoon/site.env || -L /etc/cocoon/site.env || -d /var/lib/cocoon/data ) ]]; then
+    # shellcheck source=common/root/usr/libexec/fleet/backup-cocoon.sh
+    source "$(dirname "$0")/backup-cocoon.sh"
+    cocoon=true
+    cocoon_prepare /etc/cocoon/site.env "$work" /var
+fi
 snap=$work/snapshot
 # Drop only our own stale snapshot after an interrupted run.
 if [[ -d $snap ]]; then btrfs subvolume delete "$snap"; fi
@@ -77,5 +88,9 @@ if [[ $FLEET_ROLE = forge ]]; then test -s lib/spindle-vm/spindle.qcow2; fi
 if "$tranquil"; then
     tranquil_validate
     paths+=(lib/tranquil-pds/postgres lib/tranquil-pds/blobs lib/fleet-backup-work/tranquil/site.env)
+fi
+if "$cocoon"; then
+    cocoon_validate
+    paths+=(lib/cocoon/data lib/fleet-backup-work/cocoon/keys)
 fi
 restic backup --host "$FLEET_ROLE" --tag fleet --tag "created-by:$FLEET_ROLE" --tag plan:nightly "${paths[@]}"
