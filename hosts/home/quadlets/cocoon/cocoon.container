@@ -1,0 +1,37 @@
+[Unit]
+Description=Cocoon AT Protocol personal data server
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/haileyok/cocoon@sha256:1066a11806cf4a51272ec67f962b526ce30702eddb2989ac9be5d107aa3c5331
+ContainerName=cocoon
+User=65532:65532
+# Shares the PDS ingress network so caddy-public can switch pds.babariviere.com
+# from Tranquil to Cocoon at cutover without another network.
+Network=tranquil-ingress.network
+EnvironmentFile=/etc/cocoon/site.env
+Secret=cocoon-admin-password,type=env,target=COCOON_ADMIN_PASSWORD
+Secret=cocoon-session-secret,type=env,target=COCOON_SESSION_SECRET
+Secret=cocoon-smtp-password,type=env,target=COCOON_SMTP_PASS
+Volume=/etc/cocoon/keys:/keys:ro,Z
+Volume=%S/cocoon/data:/data/cocoon:U,Z
+# Migration-only loopback listener. Public pds.babariviere.com stays on Tranquil
+# until the cutover; remove this publish after the migration if unneeded.
+PublishPort=127.0.0.1:18445:8080
+HealthCmd=["/usr/bin/curl","-f","http://localhost:8080/xrpc/_health"]
+HealthInterval=30s
+HealthTimeout=10s
+HealthStartPeriod=30s
+HealthRetries=3
+LogDriver=k8s-file
+LogOpt=max-size=100mb
+
+[Service]
+StateDirectory=cocoon/data
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
