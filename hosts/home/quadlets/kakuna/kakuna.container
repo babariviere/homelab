@@ -4,7 +4,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Container]
-Image=ghcr.io/socialdept/kakuna-pds@sha256:c487bdb926dbddb1985d393d6c327d968499debf2ccf0f3d06b30bc513db716d
+Image=ghcr.io/socialdept/kakuna-pds@sha256:fda039e872651ff0e847fe55de4a690fcee55ee61e3be46d19719d7a0dab5aff
 ContainerName=kakuna
 User=65532:65532
 # Shares the PDS ingress network so caddy-public reaches kakuna:8080.
