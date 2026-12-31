@@ -41,7 +41,7 @@ def check(root, out):
     if "create" not in create:
         raise SystemExit("FAIL: missing Piper network creation command")
     network = create[-1]
-    for name in ("piper", "caddy", "cloudflared"):
+    for name in ("piper", "caddy"):
         unit = out / (name + ".service")
         wants = out / "multi-user.target.wants" / unit.name
         if not unit.is_file() or not wants.is_symlink() or wants.resolve() != unit:

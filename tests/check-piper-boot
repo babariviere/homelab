@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as directory:
     runtime = root / "run/containers/systemd"
     # Unrelated Home stacks use newer Quadlet types than Ubuntu 24.04.
     home = repo / "hosts/home/quadlets"
-    inputs = [home / name / (name + ".container") for name in ("piper", "caddy", "cloudflared")]
+    inputs = [home / name / (name + ".container") for name in ("piper", "caddy")]
     networks = {line.removeprefix("Network=") for unit in inputs
                 for line in unit.read_text().splitlines() if line.startswith("Network=")}
     for network in networks:
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as directory:
     bad.write_text("[Container]\nImage=localhost/test\nDO_NOT_PRINT=invalid\n")
     verify(False, "Quadlet generator exited")
     bad.unlink()
-    for name in ("caddy", "cloudflared", "piper"):
+    for name in ("caddy", "piper"):
         unit = name + ".container"
         source = (vendor / name / unit).read_text()
         override = local / unit

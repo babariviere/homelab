@@ -29,12 +29,11 @@ kepubify_path = "/usr/local/bin/kepubify"
 
 [uploads]
 path = "/data/uploads"
-# Cloudflare's free plan refuses request bodies over 100 MB at the edge.
+# Keep uploads under the ingress body-size limit.
 max_bytes = 100000000
 
 [rate_limit]
 enabled = true
 requests_per_minute = 240
-# cloudflared reaches libook over the libook network; Cloudflare's edge puts the
-# visitor's address last in X-Forwarded-For.
+# Set trusted_proxies to the actual ingress proxy, not every private address.
 trusted_proxies = []

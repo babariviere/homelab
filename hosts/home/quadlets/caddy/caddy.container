@@ -13,8 +13,7 @@ WantedBy=multi-user.target
 # then pulled into the bootc-owned store during `bootc upgrade` via the symlink
 # in /usr/lib/bootc/bound-images.d (created in the top-level Containerfile).
 # This replaces the old caddy.build unit that recompiled Caddy from source with
-# xcaddy on every boot, which blocked caddy (and cloudflared, which wants it) for
-# many minutes each boot and required network access to fetch Go modules.
+# xcaddy on every boot, which blocked the rest of the stack for many minutes.
 # The fleet build replaces this tag with CADDY_DIGEST before binding it.
 Image=ghcr.io/babariviere/caddy:latest
 # Bound images live in the bootc store, which is not in the global

@@ -1,15 +1,13 @@
 # Home ingress upgrade checks
 
 The examples are not the active proxy configuration. Before upgrading,
-compare the host-local Caddyfile and cloudflared config with the examples.
-Route only the exact Piper hostname to piper:8080. Both proxies reach it on
-piper-ingress.network. Keep the tunnel's final 404. Do not publish Piper
-on the host.
+compare the host-local Caddyfile with the example. Route only the exact Piper
+hostname to piper:8080; Caddy reaches it on piper-ingress.network. Do not
+publish Piper on the host.
 
-Cloudflared now reaches libook via libook.network. Review the trusted proxy
-in libook's host-local config. Trust only the tunnel proxy on this network,
-not every private address. Check that Caddy can still reach Home Assistant
-and that Home Assistant trusts only its intended proxy.
+Review the trusted proxy in libook's host-local config. Trust only the actual
+ingress proxy, not every private address. Check that Caddy can still reach
+Home Assistant and that Home Assistant trusts only its intended proxy.
 
 Use the Caddy names for Paperless and SilverBullet, not host ports 8000 and
 3000. Existing local firewall overrides can differ from the image. Verify
@@ -58,7 +56,7 @@ and firewalld policies that match these clients.
 
 - In UniFi Network, inspect WAN port forwarding, active UPnP mappings,
   and WAN-to-internal firewall rules (IPv4 and IPv6). None should grant
-  inbound access to Home. An outbound Cloudflare tunnel needs no forward.
+  inbound access to Home beyond the intended ingress.
 - Review inter-VLAN rules in evaluation order for each source VLAN and
   both Home addresses. Check routed access from an actual client: from
   an untrusted VLAN, direct TCP connections to ports 3000, 8000, 8123,
@@ -72,19 +70,7 @@ and firewalld policies that match these clients.
   and Home's global address if IPv6 is routed. Do not use a proxied DNS
   name for this test: it would test Cloudflare instead of direct access.
 
-### At Cloudflare
+### DNS
 
-Check DNS and the tunnel's public hostnames against the exact names in
-the active tunnel configuration. Confirm the Piper hostname matches its OAuth URLs, there is no
-wildcard route, and that unmatched tunnel requests end at the 404 rule.
-
-In Zero Trust, open Access applications. For each hostname meant to be
-private, check hostname and path coverage, allowed identities and policy
-order, including any Bypass or service-token policies. A tunnel alone is
-not an identity check. From outside the LAN, request a protected URL
-without cookies or tokens (for example, `curl -sS -D - -o /dev/null
-"$PROTECTED_URL"`). Expect an Access sign-in redirect or denial, not an
-origin response. Confirm an allowed identity can sign in and a disallowed
-identity cannot. For intentionally public protocol endpoints such as the
-PDS, verify the expected public response instead of requiring interactive
-Access login.
+Check DNS records against the exact Caddy hostnames. Confirm the Piper
+hostname matches its OAuth URLs and that there is no unintended wildcard.

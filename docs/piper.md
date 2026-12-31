@@ -1,13 +1,13 @@
 # Piper: Spotify to teal.fm
 
-Piper is Home's default Spotify scrobbler. Caddy and cloudflared route its
-exact hostname to port 8080 on the private Piper network.
+Piper is Home's default Spotify scrobbler. Caddy routes its exact hostname to
+port 8080 on the private Piper network.
 
 ## Before upgrading an existing home host
 
 Stop the previous scrobbler before Piper starts to avoid duplicate plays.
 Check for a host-local Piper service mask and remove it when ready.
-Update both host-local proxy configs from the [ingress examples](../hosts/home/INGRESS.md).
+Update the host-local Caddy config from the [ingress examples](../hosts/home/INGRESS.md).
 Keep existing Piper env files, Podman secrets and the database volume.
 
 ### v0.4.0 volume ownership cutover
@@ -85,12 +85,13 @@ containers. Do not copy deployment values back into the repository.
 | Old relative path | New absolute path |
 | --- | --- |
 | `caddy/Caddyfile` | `/etc/caddy/Caddyfile` |
-| `cloudflared/config.yml` | `/etc/cloudflared/config.yml` |
 | `libook/config.toml` | `/etc/libook/config.toml` |
 
 For new installations, adapt the corresponding `hosts/home/quadlets/**/*.example`
-files. Keep tunnel credentials in the existing Podman secret. Limit tunnel
-ingress to the intended hostnames and keep its final 404 rule.
+files. Limit Caddy routes to the intended hostnames. Keep libook's trusted
+proxies restricted to its actual ingress proxy or the existing dedicated
+ingress subnet. Do not substitute all private ranges. Leave the example's
+empty list until the proxy is known.
 
 New Podman networks use automatic address allocation. To preserve old
 address assignments, copy the old `Subnet=` and `Gateway=` settings under

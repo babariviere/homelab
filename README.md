@@ -70,12 +70,11 @@ See [Beszel host monitoring](docs/beszel.md) for the opt-in host metrics agent.
 | Service | Purpose |
 |---|---|
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
-| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Public tunnel for selected Home services |
 | [Folkbranch](https://folkbranch.com/) | Self-hosted family archive (family.babariviere.com), behind public Caddy |
 | [Piper](docs/piper.md) | Send new Spotify plays to Teal.fm |
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
 | [SilverBullet](https://silverbullet.md/) | Markdown note-taking / wiki |
-| [libook](https://github.com/babariviere/libook) | Shared library for friends (Kobo sync, KOReader, Hardcover), behind the tunnel |
+| [libook](https://github.com/babariviere/libook) | Shared library for friends (Kobo sync, KOReader, Hardcover) |
 | [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) | Manga source for libook's embedded curator (Tachiyomi extensions, including the French scantrad ones) |
 | [Home Assistant](https://www.home-assistant.io/) | Home automation hub (also the Apple HomeKit bridge) |
 | [Matter Server](https://github.com/matter-js/matterjs-server) | Matter controller for Home Assistant |
@@ -98,7 +97,7 @@ See [Beszel host monitoring](docs/beszel.md) for the opt-in host metrics agent.
   cannot reuse a cached `:latest`. Review both base pins together to upgrade it.
   Check the [Renovate dashboard](https://github.com/babariviere/homelab/issues/5)
   for pending digests.
-- Caddy and cloudflared join separate networks for their configured backends
+- Caddy joins separate networks for its configured backends
 - TLS certificates are provisioned automatically by Caddy using Cloudflare DNS-01 challenges
 
 Read Home Assistant logs with `podman logs --tail 100 homeassistant`.
@@ -140,10 +139,7 @@ hostnames instead of connecting directly to ports 8000 and 3000.
 ### Home remote access
 
 Private services are reachable on the LAN and over Tailscale. Keep WAN forwarding to the Home host disabled. Caddy uses Cloudflare DNS-01.
-Map Piper, libook and the optional PDS by exact hostname in the private tunnel
-configuration. Keep the final 404 rule and store tunnel credentials in the
-`cloudflared-creds` Podman secret. See the [Home ingress upgrade checks](hosts/home/INGRESS.md)
-before changing host-local routes or firewall rules.
+Map Piper, libook and the optional PDS by exact hostname in the Caddy configuration. See the [Home ingress upgrade checks](hosts/home/INGRESS.md) before changing host-local routes or firewall rules.
 
 ## Building
 

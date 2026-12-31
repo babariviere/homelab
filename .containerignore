@@ -51,8 +51,6 @@
 !hosts/home/quadlets/caddy/Caddyfile.example
 !hosts/home/quadlets/caddy/caddy.container
 !hosts/home/quadlets/caddy/caddy.network
-!hosts/home/quadlets/cloudflared/cloudflared.container
-!hosts/home/quadlets/cloudflared/config.yml.example
 !hosts/home/quadlets/fleet-tailnet/fleet-tailnet-receiver.container
 !hosts/home/quadlets/fleet-tailnet/receiver-start.sh
 !hosts/home/quadlets/folkbranch/folkbranch.container
