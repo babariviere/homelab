@@ -11,14 +11,14 @@ echo '{"default":[{"type":"insecureAcceptAnything"}]}' > base.json
 jq -f "$filter" base.json >host.json
 jq -e '.default == [{"type":"reject"}] and
   .transports.docker[""] == [{"type":"insecureAcceptAnything"}] and
-  ([.transports.docker["ghcr.io/babariviere/" + ("home-os","forge-os","caddy")][] |
-    .type == "sigstoreSigned" and .signedIdentity.type == "matchRepository"] == [true,true,true])' host.json >/dev/null
+  ([.transports.docker["ghcr.io/babariviere/" + ("home-os","forge-os","hermes-os","caddy")][] |
+    .type == "sigstoreSigned" and .signedIdentity.type == "matchRepository"] == [true,true,true,true])' host.json >/dev/null
 
 repo=ghcr.io/babariviere/home-os
 # Run the actual reject-only promotion renderer, including key-path selection.
 "$root/scripts/fleet-promotion-policy" "$PWD/fixture.pub" >promotion.json
 jq -e --arg key "$PWD/fixture.pub" '.default == [{"type":"reject"}] and
-  (.transports.docker | length == 3 and all(.[]; . == [{
+  (.transports.docker | length == 4 and all(.[]; . == [{
     type:"sigstoreSigned",keyPath:$key,signedIdentity:{type:"matchRepository"}}]))' promotion.json >/dev/null
 for scope in "$repo" "$repo:latest" "$repo@sha256:example"; do
   jq --arg scope "$scope" '.transports.docker[$scope]=[{"type":"reject"}]' base.json >strict.json

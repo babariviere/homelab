@@ -3,7 +3,7 @@
 set -euo pipefail
 image=${1:?expected image repository}
 case $image in
-  ghcr.io/babariviere/home-os|ghcr.io/babariviere/forge-os|ghcr.io/babariviere/caddy) ;;
+  ghcr.io/babariviere/home-os|ghcr.io/babariviere/forge-os|ghcr.io/babariviere/hermes-os|ghcr.io/babariviere/caddy) ;;
   *) echo "Unexpected promotion target: $image" >&2; exit 1 ;;
 esac
 work=$(mktemp -d)

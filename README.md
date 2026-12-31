@@ -1,12 +1,13 @@
 # Homelab
 
-Two servers share a [bootc](https://github.com/bootc-dev/bootc) build based on
+Three hosts share a [bootc](https://github.com/bootc-dev/bootc) build based on
 [ucore](https://github.com/ublue-os/ucore). They boot separate images:
 
 | Image role | Purpose |
 |---|---|
 | Home | Home automation, documents, books and scrobbling |
 | Forge | Tangled Git hosting and CI |
+| Hermes | Always-on Hermes assistant host |
 
 Role names in paths, images, and systemd units are logical labels, not
 SSH targets. Keep the actual SSH targets in your local SSH config. Keep
@@ -45,14 +46,14 @@ URL at `/xrpc/_health` and spindle at `/_health`.
 
 See the [forge runbook](docs/forge.md) for deployment and repository migration.
 
-Both hosts track their role's `:latest` OS image. CI verifies the signed
+Each host tracks its role's `:latest` OS image. CI verifies the signed
 digest before promoting it. Enable host-side verification using the
 [trust migration instructions](docs/forge.md) before resuming automatic updates. The bootc update timer fetches new images and reboots
 the host to apply them. This does not change application image pins.
 
 ## Backups
 
-Each host sends a nightly encrypted restic snapshot to an append-only
+Home and Forge send nightly encrypted restic snapshots to an append-only
 repository on the other host. Forge includes knot state and the spindle VM's
 persistent disk. The spindle recovery drill checked SQLite integrity and
 matched the restored signing key to the live public DID, without stopping CI.
@@ -79,6 +80,14 @@ See [Beszel host monitoring](docs/beszel.md) for the opt-in host metrics agent.
 | [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server) | Manga source for libook's embedded curator (Tachiyomi extensions, including the French scantrad ones) |
 | [Home Assistant](https://www.home-assistant.io/) | Home automation hub (also the Apple HomeKit bridge) |
 | [Matter Server](https://github.com/matter-js/matterjs-server) | Matter controller for Home Assistant |
+
+### Hermes updates
+
+- The OS image is built via GitHub Actions and pushed to `ghcr.io/babariviere/hermes-os`
+- It uses the shared fleet base: signed bootc trust, Tailscale and Podman.
+- Hermes itself and its state live in the user home directory, not in the OS
+  image, so agent updates do not require an OS rollout. See [Hermes host](docs/hermes.md).
+- The server runs `bootc-fetch-apply-updates` to automatically pull and apply OS updates
 
 ### Home updates
 
@@ -145,6 +154,7 @@ and Cosign to resolve and verify the published Caddy digest.
 ```bash
 just build
 just build-forge
+just build-hermes
 ```
 
 To build a QCOW2 VM image or ISO for installation:

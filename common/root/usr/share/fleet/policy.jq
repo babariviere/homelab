@@ -8,7 +8,7 @@ if .default == [{"type":"insecureAcceptAnything"}] then
   .default = [{"type":"reject"}]
 else . end |
 .transports.docker //= {} |
-reduce ["home-os","forge-os","caddy"][] as $name (.;
+reduce ["home-os","forge-os","hermes-os","caddy"][] as $name (.;
   ("ghcr.io/babariviere/" + $name) as $repo |
   if any(.transports.docker | keys[]; startswith($repo + ":") or startswith($repo + "@"))
   then error("review more specific policy for " + $repo) else . end |

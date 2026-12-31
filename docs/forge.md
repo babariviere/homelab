@@ -22,7 +22,7 @@ manifest to `:latest`. CI checks the resulting tag digest. A failed gate does
 not authorize a manual retag. Neither signature proves freedom from known
 vulnerabilities. The policy does not stop replay of older signed images.
 
-The OS ships a containers/image policy for the two OS repositories and
+The OS ships a containers/image policy for the three OS repositories and
 Home Caddy only. It keeps existing Docker pull rules for unrelated images.
 The update service refuses a legacy origin without enforced verification,
 or a stale policy. Installing a new image alone does **not** convert an old
@@ -71,7 +71,7 @@ that it has not received yet.
 4. Resolve the intended role's `:latest` digest. Use the complete
    `sha256:...` from the successful promotion summary and compare with
    `skopeo inspect --raw docker://"$repo:latest" | sha256sum`, where
-   `repo=ghcr.io/babariviere/forge-os` (or `home-os`). As root, check
+   `repo=ghcr.io/babariviere/forge-os` (or `home-os`, `hermes-os`). As root, check
    the actual policy with `podman pull --policy=always "$repo@$digest"`.
    On Home, read the Caddy reference from the bound Quadlet in **that OS
    candidate**, not from the current Caddy tag. Confirm it matches the

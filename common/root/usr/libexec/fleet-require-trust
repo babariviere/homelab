@@ -5,7 +5,8 @@ share=/usr/share/fleet
 bootc status --format json | jq -e '
   .spec.image | .transport == "registry" and .signature == "containerPolicy" and
   (.image == "ghcr.io/babariviere/home-os:latest" or
-   .image == "ghcr.io/babariviere/forge-os:latest")' >/dev/null
+   .image == "ghcr.io/babariviere/forge-os:latest" or
+   .image == "ghcr.io/babariviere/hermes-os:latest")' >/dev/null
 # Root's per-user files can take precedence over the system configuration.
 for config in "/root/.config" "${HOME:-/root}/.config" "${XDG_CONFIG_HOME:-/root/.config}"; do
   for override in "$config/containers/policy.json" "$config/containers/registries.d"; do

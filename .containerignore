@@ -55,8 +55,6 @@
 !hosts/home/quadlets/caddy/caddy.network
 !hosts/home/quadlets/cloudflared/cloudflared.container
 !hosts/home/quadlets/cloudflared/config.yml.example
-!hosts/home/quadlets/cocoon/cocoon.container
-!hosts/home/quadlets/cocoon/site.env.example
 !hosts/home/quadlets/fleet-tailnet/fleet-tailnet-receiver.container
 !hosts/home/quadlets/fleet-tailnet/receiver-start.sh
 !hosts/home/quadlets/folkbranch/folkbranch.container
@@ -64,6 +62,8 @@
 !hosts/home/quadlets/folkbranch/site.env.example
 !hosts/home/quadlets/homeassistant.container
 !hosts/home/quadlets/homeassistant.container.d/20-log-limit.conf
+!hosts/home/quadlets/kakuna/kakuna.container
+!hosts/home/quadlets/kakuna/site.env.example
 !hosts/home/quadlets/libook/config.toml.example
 !hosts/home/quadlets/libook/libook.container
 !hosts/home/quadlets/libook/libook.network
