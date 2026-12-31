@@ -59,9 +59,9 @@ partition like `/dev/sda1`). Fedora Media Writer can also write the ISO.
 
 The kickstart installs without prompts: it wipes the internal disk, uses
 Btrfs, sets hostname `hearth`, creates `admin` with the single pinned SSH key
-from `disk_config/iso-hearth.toml`, locks the local password, switches to the
-signed `hearth-os:latest` origin over the network, then ejects the USB and
-reboots.
+from `disk_config/iso-hearth.toml`, locks the local password, grants `admin`
+passwordless sudo, switches to the signed `hearth-os:latest` origin over the
+network, then ejects the USB and reboots.
 Connect Ethernet before plugging the USB in; no monitor or keyboard is needed
 after selecting the USB once in the UEFI boot menu (often F7, F11 or Esc;
 disable Secure Boot if it does not boot).
