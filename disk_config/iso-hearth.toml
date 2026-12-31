@@ -1,0 +1,6 @@
+[customizations.installer.kickstart]
+contents = """
+%post --erroronfail
+bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ghcr.io/babariviere/hearth-os:latest
+%end
+"""

@@ -30,3 +30,44 @@ then follow the trust/bootstrap steps in [forge.md](forge.md). The image
 already ships the trust policy and `fleet-require-trust` guard; keep the
 unattended update timer stopped until the booted digest and policy are checked.
 The assistant migration will populate the user home and its service separately.
+
+## USB install
+
+Build the installer ISO on a Linux host with Podman and `just` (Bazzite is
+fine; run from the repository root):
+
+```bash
+git clone https://github.com/babariviere/homelab.git
+cd homelab
+just build-hearth-iso
+```
+
+The ISO is written to `output/bootiso/install.iso`. Confirm the USB device
+name before writing — the whole device will be erased:
+
+```bash
+lsblk -o NAME,SIZE,MODEL,TRAN
+sudo dd if=output/bootiso/install.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sync
+```
+
+Replace `/dev/sdX` with the USB key (for example `/dev/sda`, **not** a
+partition like `/dev/sda1`). Fedora Media Writer can also write the ISO.
+
+On the ACEMAGIC, enter the UEFI boot menu (often F7, F11 or Esc), disable
+Secure Boot if the installer does not boot, and select the USB device. Connect
+Ethernet before starting the installation: the kickstart switches the
+installed system to the signed `hearth-os:latest` origin over the network.
+Install to the internal disk, create the admin user, then remove the USB key
+and reboot.
+
+After first boot, verify the origin and trust policy before relying on
+unattended updates:
+
+```bash
+sudo bootc status
+sudo /usr/libexec/fleet-require-trust
+```
+
+`bootc status` should name `ghcr.io/babariviere/hearth-os:latest` with
+`containerPolicy`. Keep the update timer stopped if the guard fails.

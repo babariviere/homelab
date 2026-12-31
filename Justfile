@@ -110,6 +110,10 @@ build-forge:
 build-hearth:
     podman build --build-arg FLEET_ROLE=hearth -t localhost/hearth-os:candidate .
 
+# Build an install ISO for the Hearth role from the published image.
+build-hearth-iso:
+    just _build-bib ghcr.io/babariviere/hearth-os latest iso disk_config/iso-hearth.toml
+
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
 #              If the image is found, it loads it into rootful podman. If the image is not found, it pulls it from the repository.
