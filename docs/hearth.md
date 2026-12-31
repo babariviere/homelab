@@ -9,6 +9,7 @@ The image is deliberately a clean fleet base plus the libraries Hermes needs:
 - signed bootc trust and unattended updates;
 - Tailscale, tuned, Podman, restic and the common fleet helpers;
 - Chromium/Playwright runtime libraries and `libatomic`;
+- Clang/`lld` and system Node.js/npm for Blood builds and Languid's CLI;`;
 - the Fedora Agent Screen stack (`tigervnc-x11-server`, Xfce, X utilities,
   fonts) so `computer_use` and headed Chromium can have a virtual display;
 - no public ingress and no application Quadlets.
