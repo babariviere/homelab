@@ -5,16 +5,6 @@ COPY hosts/home/build /
 FROM scratch AS hearth-ctx
 COPY hosts/hearth/build /
 
-# Keep the custom frontend pinned; check compatibility on server upgrades.
-FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS tranquil-ui
-WORKDIR /src
-ARG UI_REV=b3befbb2e9f285bbd683b4c50ac0f2840b642bcd615cd71c99c6e3338295f411
-ADD https://tangled.org/babariviere.com/tranquil-frontend/archive/${UI_REV}.tar.gz /tmp/ui.tar.gz
-RUN echo '40bfd5cac721df3b0a2f7eaa5ecd2b6d9f8920df9b9c20d84c0366f36bb6ddbc  /tmp/ui.tar.gz' | sha256sum -c - && \
-    tar -xzf /tmp/ui.tar.gz --strip-components=1 && \
-    npm install --global pnpm@12.14.0 && pnpm install --frozen-lockfile && pnpm build && \
-    test -s dist/homepage.html && test -s dist/.vite/manifest.json && test -s dist/oauth-client-metadata.json
-
 # Match the Debian 13 runtime and the full default feature set of the
 # preloaded Tranquil runtime image. The local patches do not change the schema.
 FROM docker.io/library/rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS tranquil-src
@@ -72,7 +62,6 @@ RUN --mount=type=bind,from=hearth-ctx,source=/,target=/ctx \
 
 FROM fleet AS home
 COPY --from=tranquil-server /tmp/tranquil-pds /usr/libexec/tranquil-pds/tranquil-pds
-COPY --from=tranquil-ui /src/dist/ /usr/share/tranquil-pds/frontend/
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \

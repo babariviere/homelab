@@ -11,10 +11,10 @@ the AT Protocol CLI. Run `goat --version` to check the installed version.
 
 ## Web frontend
 
-The Home image builds [tranquil-frontend](https://tangled.org/babariviere.com/tranquil-frontend)
-from a pinned archive. Keep its revision and archive checksum pinned in `Containerfile`; verify compatibility when bumping the server. The Quadlet mounts
-the built files read-only from `/usr/share/tranquil-pds/frontend`. Node and
-pnpm run only in the build stage.
+The old `tranquil-frontend` build was removed from the Home image after its
+Tangled archive became unavailable. The legacy Tranquil unit is retired in
+favour of Kakuna; older deployments and rollback images keep their own
+frontend assets. Node and pnpm are no longer build dependencies.
 
 The Home build also compiles Tranquil from the pinned
 [v0.10.0 source](https://tangled.org/tranquil.farm/tranquil-pds/archive/fbfaf64198c9a5d404d99098091a2fac1778ad52.tar.gz)
