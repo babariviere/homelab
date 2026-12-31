@@ -36,8 +36,8 @@ The assistant migration will populate the user home and its service separately.
 
 ## USB install
 
-Build the installer ISO on a Linux host with Podman and `just` (Bazzite is
-fine; run from the repository root):
+Build the unattended installer ISO on a Linux host with Podman and `just`
+(Bazzite is fine; run from the repository root):
 
 ```bash
 git clone https://github.com/babariviere/homelab.git
@@ -57,15 +57,16 @@ sync
 Replace `/dev/sdX` with the USB key (for example `/dev/sda`, **not** a
 partition like `/dev/sda1`). Fedora Media Writer can also write the ISO.
 
-On the ACEMAGIC, enter the UEFI boot menu (often F7, F11 or Esc), disable
-Secure Boot if the installer does not boot, and select the USB device. Connect
-Ethernet before starting the installation: the kickstart switches the
-installed system to the signed `hearth-os:latest` origin over the network.
-Install to the internal disk, create the admin user, then remove the USB key
-and reboot.
+The kickstart installs without prompts: it wipes the internal disk, uses
+Btrfs, sets hostname `hearth`, creates `admin` with the public SSH keys from
+`github.com/babariviere.keys`, locks the local password, switches to the signed
+`hearth-os:latest` origin over the network, then ejects the USB and reboots.
+Connect Ethernet before plugging the USB in; no monitor or keyboard is needed
+after selecting the USB once in the UEFI boot menu (often F7, F11 or Esc;
+disable Secure Boot if it does not boot).
 
-After first boot, verify the origin and trust policy before relying on
-unattended updates:
+After the reboot, connect with your SSH key (`ssh admin@hearth`, or the DHCP
+address if LAN DNS has not caught up), then verify:
 
 ```bash
 sudo bootc status
@@ -73,4 +74,5 @@ sudo /usr/libexec/fleet-require-trust
 ```
 
 `bootc status` should name `ghcr.io/babariviere/hearth-os:latest` with
-`containerPolicy`. Keep the update timer stopped if the guard fails.
+`containerPolicy`. Keep the update timer stopped if the guard fails. Log in
+over SSH and run `sudo tailscale up --ssh` to join the tailnet.
