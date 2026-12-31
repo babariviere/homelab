@@ -7,10 +7,7 @@ timezone Europe/Paris --utc
 network --bootproto=dhcp --device=link --activate --onboot=on --hostname=hearth
 rootpw --lock
 user --name=admin --groups=wheel --shell=/bin/bash --lock
-sshkey --username=admin "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDqSvz+EnInEwq6msyS24D7PDpYj/pSM6+D6fub/VwwzTL1BgFokwT+0hK5k0f67NzFR3yK9jiPTGctoGAUtGIybRe3VzIaocCzEgpOfHHuvtzoxrYgefyK9qd+cxuOwmoGo+Pcq50xfnGu+5A/QL27wAAVKZkNQC9hzNRwjEzhq6G5OZqXP8uyYf1VS1qCVbdiwipNoGGtoArJlorqIiiJR1VcBDHOt/aauHkpyJlh5K05vP5edsqkjY9GjJJm+ITAfNmpkRNVX28u3fNlA/PQ3keqjMMAc+ioylUDDuRbra1Ue/vs9LPbYCfma2EREoW+EuA2nlSVZvYcAHe4zrva/4yHZGMPqo4uctokf+YTX1tzlWLbLhB9LLIIGJXpb5f+myOiCIiAw7pqgVfWm0damUxH0zekhZLrqZdHqOS8XwKMGfaMnvPz6Tl+ygaTfJUy0tq6iTauLUy0jqfNyH9VSlHZsem74v3gEirbV888j5qzIRyV0Ws2VaZ0nQzBDspFNjETh50lbr0PfjIGaqWDzuAquyf45kutXdEKyO3VMml+mby6NrLypLETKlpPy8uKKbN2ILiyFjzj1nkhby+U/5aaxQ2Xzv69MrUVdVL5Jx4R2zv/c6PFRga6bAWdzGa6LHhubyALI9FoKJFR+CpJHvLPvL+qjP42P8zR4tHSMQ=="
 sshkey --username=admin "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINQpdTqAx0zWH+ylG8eMby5pQc15lHMiv++yLvxC9I3i"
-sshkey --username=admin "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEIPN0+WVtS7HGz4MSQnG3a7F76SiZSx2gCsIXd4KOUn"
-sshkey --username=admin "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKzDkqRTRiOCGVD+z/VMRtr+70TObA8LlRcbnfx5evUm"
 zerombr
 clearpart --all --initlabel --disklabel=gpt
 autopart --type=btrfs --noswap
