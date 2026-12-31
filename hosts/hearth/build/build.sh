@@ -4,9 +4,9 @@
 # these are the system libraries and the headless desktop stack it needs.
 set -ouex pipefail
 
+# Clang + lld for Blood native builds.
 dnf5 install -y --setopt=install_weak_deps=False \
   git curl tar unzip xz \
-  # Clang + lld for Blood native builds.
   clang lld \
   libatomic \
   alsa-lib at-spi2-atk at-spi2-core atk cairo cups-libs dbus-libs expat \
