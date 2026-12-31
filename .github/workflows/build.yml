@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        role: [home, forge, hermes]
+        role: [home, forge, hearth]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        role: [home, forge, hermes]
+        role: [home, forge, hearth]
     env:
       ROLE: ${{ matrix.role }}
     steps:

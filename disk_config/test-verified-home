@@ -20,7 +20,7 @@ jq -n --arg id "$identity" --arg d "$digest" \
 STUB
 chmod +x "$w/cosign" "$w/skopeo"
 export PATH="$w:$PATH"
-for identity in unsigned ghcr.io/babariviere/forge-os:candidate ghcr.io/babariviere/hermes-os:candidate; do
+for identity in unsigned ghcr.io/babariviere/forge-os:candidate ghcr.io/babariviere/hearth-os:candidate; do
   if identity="$identity" bash disk_config/verified-home > "$w/out"; then exit 1; fi
   [[ ! -s "$w/out" ]]
 done

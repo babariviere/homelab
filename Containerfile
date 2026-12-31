@@ -58,9 +58,9 @@ COPY hosts/forge/forge-build-clean /etc/forge/forge-build-clean
 COPY hosts/forge/forge-build-clean.service hosts/forge/forge-build-clean.timer /usr/lib/systemd/system/
 RUN systemctl enable forge-build-clean.timer
 
-FROM fleet AS hermes
-# Hermes host: clean fleet base. The agent and its state live in the user's
-# home directory and are provisioned separately from the OS image.
+FROM fleet AS hearth
+# Hearth host: clean fleet base. The assistant and its state live in the
+# user's home directory and are provisioned separately from the OS image.
 
 FROM fleet AS home
 COPY --from=tranquil-server /tmp/tranquil-pds /usr/libexec/tranquil-pds/tranquil-pds

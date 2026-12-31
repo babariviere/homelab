@@ -1,8 +1,8 @@
 # Forge cutover
 The root Containerfile defaults to home for compatibility. `just build-forge`
-selects the forge stage. Neither role uses the previous host’s private tree. CI
+and `just build-hearth` select the other roles. Neither role uses the previous host’s private tree. CI
 signs each role's candidate digest before publishing the same digest as
-`:latest`. Both hosts track their role's `:latest` tag for automatic updates.
+`:latest`. Each host tracks its role's `:latest` tag for automatic updates.
 Keep the existing signing identity. Do not copy working trees or signing keys
 into the build context.
 
@@ -71,7 +71,7 @@ that it has not received yet.
 4. Resolve the intended role's `:latest` digest. Use the complete
    `sha256:...` from the successful promotion summary and compare with
    `skopeo inspect --raw docker://"$repo:latest" | sha256sum`, where
-   `repo=ghcr.io/babariviere/forge-os` (or `home-os`, `hermes-os`). As root, check
+   `repo=ghcr.io/babariviere/forge-os` (or `home-os`, `hearth-os`). As root, check
    the actual policy with `podman pull --policy=always "$repo@$digest"`.
    On Home, read the Caddy reference from the bound Quadlet in **that OS
    candidate**, not from the current Caddy tag. Confirm it matches the

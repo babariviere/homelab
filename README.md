@@ -7,7 +7,7 @@ Three hosts share a [bootc](https://github.com/bootc-dev/bootc) build based on
 |---|---|
 | Home | Home automation, documents, books and scrobbling |
 | Forge | Tangled Git hosting and CI |
-| Hermes | Always-on Hermes assistant host |
+| Hearth | Always-on assistant host |
 
 Role names in paths, images, and systemd units are logical labels, not
 SSH targets. Keep the actual SSH targets in your local SSH config. Keep
@@ -81,12 +81,12 @@ See [Beszel host monitoring](docs/beszel.md) for the opt-in host metrics agent.
 | [Home Assistant](https://www.home-assistant.io/) | Home automation hub (also the Apple HomeKit bridge) |
 | [Matter Server](https://github.com/matter-js/matterjs-server) | Matter controller for Home Assistant |
 
-### Hermes updates
+### Hearth updates
 
-- The OS image is built via GitHub Actions and pushed to `ghcr.io/babariviere/hermes-os`
+- The OS image is built via GitHub Actions and pushed to `ghcr.io/babariviere/hearth-os`
 - It uses the shared fleet base: signed bootc trust, Tailscale and Podman.
-- Hermes itself and its state live in the user home directory, not in the OS
-  image, so agent updates do not require an OS rollout. See [Hermes host](docs/hermes.md).
+- The assistant and its state live in the user home directory, not in the OS
+  image, so agent updates do not require an OS rollout. See [Hearth host](docs/hearth.md).
 - The server runs `bootc-fetch-apply-updates` to automatically pull and apply OS updates
 
 ### Home updates
@@ -154,7 +154,7 @@ and Cosign to resolve and verify the published Caddy digest.
 ```bash
 just build
 just build-forge
-just build-hermes
+just build-hearth
 ```
 
 To build a QCOW2 VM image or ISO for installation:

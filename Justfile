@@ -106,9 +106,9 @@ build $target_image=image_name $tag=default_tag:
 build-forge:
     podman build --build-arg FLEET_ROLE=forge -t localhost/forge-os:candidate .
 
-# Build the Hermes candidate without changing the home target.
-build-hermes:
-    podman build --build-arg FLEET_ROLE=hermes -t localhost/hermes-os:candidate .
+# Build the hearth candidate without changing the home target.
+build-hearth:
+    podman build --build-arg FLEET_ROLE=hearth -t localhost/hearth-os:candidate .
 
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.

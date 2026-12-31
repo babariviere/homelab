@@ -11,7 +11,7 @@ echo '{"default":[{"type":"insecureAcceptAnything"}]}' > base.json
 jq -f "$filter" base.json >host.json
 jq -e '.default == [{"type":"reject"}] and
   .transports.docker[""] == [{"type":"insecureAcceptAnything"}] and
-  ([.transports.docker["ghcr.io/babariviere/" + ("home-os","forge-os","hermes-os","caddy")][] |
+  ([.transports.docker["ghcr.io/babariviere/" + ("home-os","forge-os","hearth-os","caddy")][] |
     .type == "sigstoreSigned" and .signedIdentity.type == "matchRepository"] == [true,true,true,true])' host.json >/dev/null
 
 repo=ghcr.io/babariviere/home-os
