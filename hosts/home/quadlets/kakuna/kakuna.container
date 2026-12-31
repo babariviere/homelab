@@ -8,7 +8,7 @@ Image=ghcr.io/socialdept/kakuna-pds@sha256:c487bdb926dbddb1985d393d6c327d968499d
 ContainerName=kakuna
 User=65532:65532
 # Shares the PDS ingress network so caddy-public reaches kakuna:8080.
-Network=tranquil-ingress.network
+Network=pds-ingress.network
 EnvironmentFile=/etc/cocoon/site.env
 Environment=KAKUNA_FRONTEND=kakuna
 Secret=cocoon-admin-password,type=env,target=COCOON_ADMIN_PASSWORD
@@ -16,7 +16,7 @@ Secret=cocoon-session-secret,type=env,target=COCOON_SESSION_SECRET
 Secret=cocoon-smtp-password,type=env,target=COCOON_SMTP_PASS
 Volume=/etc/cocoon/keys:/keys:ro,Z
 Volume=%S/cocoon/data:/data/cocoon:U,Z
-# No published port: caddy-public reaches kakuna:8080 on tranquil-ingress.
+# No published port: caddy-public reaches kakuna:8080 on pds-ingress.
 HealthCmd=["/usr/bin/curl","-f","http://localhost:8080/xrpc/_health"]
 HealthInterval=30s
 HealthTimeout=10s

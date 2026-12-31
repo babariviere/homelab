@@ -15,7 +15,7 @@ DropCapability=all
 NoNewPrivileges=true
 ReadOnly=true
 Network=libook.network
-Network=tranquil-ingress.network
+Network=pds-ingress.network
 Network=piper-ingress.network
 AutoUpdate=registry
 

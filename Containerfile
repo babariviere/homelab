@@ -5,28 +5,6 @@ COPY hosts/home/build /
 FROM scratch AS hearth-ctx
 COPY hosts/hearth/build /
 
-# Match the Debian 13 runtime and the full default feature set of the
-# preloaded Tranquil runtime image. The local patches do not change the schema.
-FROM docker.io/library/rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS tranquil-src
-WORKDIR /src
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates git patch pkg-config libssl-dev clang mold protobuf-compiler && \
-    rm -rf /var/lib/apt/lists/*
-ADD https://tangled.org/tranquil.farm/tranquil-pds/archive/fbfaf64198c9a5d404d99098091a2fac1778ad52.tar.gz /tmp/pds.tar.gz
-RUN echo '26aff9f09f13220c256abf7d5985362eeca8ccdb98173f256b2fdad3efc27470  /tmp/pds.tar.gz' | sha256sum -c - && \
-    tar -xzf /tmp/pds.tar.gz --strip-components=1
-
-FROM tranquil-src AS tranquil-server
-COPY hosts/home/build/tranquil-collection-counts.patch /tmp/counts.patch
-COPY hosts/home/build/tranquil-security-lock.patch /tmp/security.patch
-RUN patch -p1 < /tmp/counts.patch && patch --fuzz=0 -p1 < /tmp/security.patch
-ENV SQLX_OFFLINE=true RUSTFLAGS="-C linker=clang -C link-arg=-fuse-ld=mold"
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/src/target \
-    cargo build --locked --release -p tranquil-server && \
-    install -m 0755 target/release/tranquil-server /tmp/tranquil-pds
-
 FROM ghcr.io/ublue-os/ucore:stable AS fleet
 COPY common/root/usr /usr
 COPY cosign.pub /usr/share/fleet/cosign.pub
@@ -61,7 +39,6 @@ RUN --mount=type=bind,from=hearth-ctx,source=/,target=/ctx \
     /ctx/build.sh
 
 FROM fleet AS home
-COPY --from=tranquil-server /tmp/tranquil-pds /usr/libexec/tranquil-pds/tranquil-pds
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \

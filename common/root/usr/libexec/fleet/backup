@@ -55,13 +55,6 @@ for f in "${configs[@]}"; do
     [[ -f $src && $(realpath -e "$src") = "$src" ]] || { echo "Invalid backup source: $src" >&2; exit 1; }
     install -Dm0600 "$src" "/var/$site/$f"
 done
-tranquil=false
-if [[ $FLEET_ROLE = home && ( -e /etc/tranquil-pds/site.env || -L /etc/tranquil-pds/site.env || -d /var/lib/tranquil-pds ) ]]; then
-    # shellcheck source=common/root/usr/libexec/fleet/backup-tranquil.sh
-    source "$(dirname "$0")/backup-tranquil.sh"
-    tranquil=true
-    tranquil_prepare /etc/tranquil-pds/site.env "$work" /var
-fi
 cocoon=false
 if [[ $FLEET_ROLE = home && ( -e /etc/cocoon/site.env || -L /etc/cocoon/site.env || -d /var/lib/cocoon/data ) ]]; then
     # shellcheck source=common/root/usr/libexec/fleet/backup-cocoon.sh
@@ -85,10 +78,6 @@ fi
 for p in "${paths[@]}"; do [[ -d $p ]] || { echo "Missing backup source: $p" >&2; exit 1; }; done
 for f in "${configs[@]}"; do paths+=("$site/$f"); done
 if [[ $FLEET_ROLE = forge ]]; then test -s lib/spindle-vm/spindle.qcow2; fi
-if "$tranquil"; then
-    tranquil_validate
-    paths+=(lib/tranquil-pds/postgres lib/tranquil-pds/blobs lib/fleet-backup-work/tranquil/site.env)
-fi
 if "$cocoon"; then
     cocoon_validate
     paths+=(lib/cocoon/data lib/fleet-backup-work/cocoon/keys)

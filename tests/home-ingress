@@ -30,8 +30,7 @@ for net, expected in {
     "suwayomi-ingress": {"caddy", "suwayomi"},
     "suwayomi": {"suwayomi", "libook"},
     "libook": {"libook", "cloudflared"},
-    "tranquil-ingress": {"tranquil-pds", "cloudflared", "kakuna"},
-    "tranquil-db": {"tranquil-pds", "tranquil-db"},
+    "pds-ingress": {"cloudflared", "kakuna"},
     "piper-ingress": {"piper", "caddy", "cloudflared"},
 }.items():
     assert members[net + ".network"] == expected, net
@@ -54,7 +53,7 @@ for zone in (home / "build/firewalld/zones").glob("*.xml"):
 
 tunnel = (q / "cloudflared/config.yml.example").read_text()
 assert tunnel.rstrip().endswith("- service: http_status:404")
-assert re.findall(r"^  - hostname: (.+)$", tunnel, re.M) == ["library.example.org", "piper.example.org", "pds.example.org"]
+assert re.findall(r"^  - hostname: (.+)$", tunnel, re.M) == ["library.example.org", "piper.example.org"]
 assert "  - hostname: piper.example.org\n    service: http://piper:8080" in tunnel
 assert values(q / "piper/piper.container", "WantedBy") == ["multi-user.target"]
 assert "reverse_proxy piper:8080" in (q / "caddy/Caddyfile.example").read_text()

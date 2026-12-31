@@ -71,7 +71,6 @@ See [Beszel host monitoring](docs/beszel.md) for the opt-in host metrics agent.
 |---|---|
 | [Caddy](https://caddyserver.com/) | Reverse proxy with automatic HTTPS via Cloudflare DNS |
 | [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Public tunnel for selected Home services |
-| [Tranquil PDS](docs/tranquil-pds.md) | Optional invite-only AT Protocol account host, backed up to Forge |
 | [Folkbranch](https://folkbranch.com/) | Self-hosted family archive (family.babariviere.com), behind public Caddy |
 | [Piper](docs/piper.md) | Send new Spotify plays to Teal.fm |
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document management |
