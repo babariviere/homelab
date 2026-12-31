@@ -8,6 +8,7 @@ set -ouex pipefail
 dnf5 install -y --setopt=install_weak_deps=False \
   git curl tar unzip xz \
   clang lld \
+  nodejs npm \
   libatomic \
   alsa-lib at-spi2-atk at-spi2-core atk cairo cups-libs dbus-libs expat \
   libX11 libXcomposite libXcursor libXdamage libXext libXfixes libXi \
