@@ -41,6 +41,7 @@
 !hosts/forge/quadlets/spindle-vm.container.d/10-official-spindle.conf
 !hosts/forge/quadlets/spindle-vm.container.d/20-virtiofs-cap.conf
 !hosts/forge/quadlets/spindle-vm.network
+!hosts/hearth/build/build.sh
 !hosts/home/build/build.sh
 !hosts/home/build/firewalld/zones/FedoraServer.xml
 !hosts/home/build/firewalld/zones/public.xml

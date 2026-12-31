@@ -2,6 +2,9 @@ ARG FLEET_ROLE=home
 FROM scratch AS ctx
 COPY hosts/home/build /
 
+FROM scratch AS hearth-ctx
+COPY hosts/hearth/build /
+
 # Keep the custom frontend pinned; check compatibility on server upgrades.
 FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS tranquil-ui
 WORKDIR /src
@@ -59,8 +62,13 @@ COPY hosts/forge/forge-build-clean.service hosts/forge/forge-build-clean.timer /
 RUN systemctl enable forge-build-clean.timer
 
 FROM fleet AS hearth
-# Hearth host: clean fleet base. The assistant and its state live in the
-# user's home directory and are provisioned separately from the OS image.
+# Hearth host: fleet base plus the headless desktop/Chromium libraries needed
+# by Hermes screen/browser tools. Hermes itself lives in the user home.
+RUN --mount=type=bind,from=hearth-ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/build.sh
 
 FROM fleet AS home
 COPY --from=tranquil-server /tmp/tranquil-pds /usr/libexec/tranquil-pds/tranquil-pds
