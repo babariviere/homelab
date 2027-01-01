@@ -9,7 +9,7 @@ Restart=on-failure
 TimeoutStartSec=300
 
 [Container]
-Image=ghcr.io/danarkhipov/folkbranch:1.12.0@sha256:8948c730d7ab5bdc8283969728deb620abf3cf44e9ac8e9e05cdabbee7096b53
+Image=ghcr.io/danarkhipov/folkbranch:1.13.0@sha256:e63222ee1a96289e5f2b6019920977b871ae9c3b1e17bf416962838a3c24cb1a
 ContainerName=folkbranch
 Network=folkbranch-ingress.network
 EnvironmentFile=/etc/folkbranch/site.env
