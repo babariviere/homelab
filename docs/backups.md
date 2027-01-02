@@ -56,20 +56,23 @@ Only after a successful restore, enable `fleet-backup.timer` with `--now`.
 The sender snapshots this fleet's Btrfs root subvolume, then reads an explicit
 list of application paths, never the incoming repository. Home captures
 the listed application trees from the point-in-time snapshot.
-Forge captures Knot data, its config, and the spindle VM directory. New
-snapshots do not contain the Knot master key. Before starting a restored
+Forge captures Knot data and its config. The spindle VM directory
+(`/var/lib/spindle-vm`, mostly the 64 GiB `spindle.qcow2`) is intentionally
+excluded from nightly backups: its changed blocks refilled the receiver
+quota; rebuild the VM from the matching pinned flake instead. Older
+snapshots may still contain `lib/spindle-vm/spindle.qcow2`. New snapshots
+do not contain the Knot master key. Before starting a restored
 Knot, [import the original key from escrow](forge.md#knot). Older snapshots
 can contain the original assignment under `lib/fleet-backup-work/exports/knot.env`.
-The Btrfs snapshot captures the running VM disk as if power had been cut.
-Restore the disk into an isolated directory; rebuild the VM from the matching
-pinned flake. Never run two copies with the same signing key on the network.
-For an offline check, run `qemu-img check` on the restored qcow2. Convert a
-scratch copy to raw, replay its ext4 journal, and extract the spindle database
-(including WAL if present) and signing key. Run SQLite `PRAGMA integrity_check`
-and compare the recovered key's public point with the live DID document. Keep
-the scratch directory root-only and delete it afterwards. This is not a full-host
-backup. Keep an independent inventory and offline copies of Podman secrets,
-signing keys, and recovery credentials.
+For an older snapshot with the VM disk, restore it into an isolated
+directory and run `qemu-img check` on the restored qcow2. Convert a
+scratch copy to raw, replay its ext4 journal, and extract the spindle
+database (including WAL if present) and signing key. Run SQLite `PRAGMA
+integrity_check` and compare the recovered key's public point with the live
+DID document. Keep the scratch directory root-only and delete it afterwards.
+Never run two copies with the same signing key on the network. This is not a
+full-host backup. Keep an independent inventory and offline copies of Podman
+secrets, signing keys, and recovery credentials.
 
 ## Piper and site configuration
 

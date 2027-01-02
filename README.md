@@ -54,9 +54,9 @@ the host to apply them. This does not change application image pins.
 ## Backups
 
 Home and Forge send nightly encrypted restic snapshots to an append-only
-repository on the other host. Forge includes knot state and the spindle VM's
-persistent disk. The spindle recovery drill checked SQLite integrity and
-matched the restored signing key to the live public DID, without stopping CI.
+repository on the other host. Forge includes knot state and its config; the
+spindle VM disk (the 64 GiB `spindle.qcow2`) is intentionally excluded from
+the nightly backup and is rebuilt from its pinned flake instead.
 Keep an off-site copy and escrow the recovery passwords separately.
 See [peer backups and restore procedures](docs/backups.md).
 For a third copy at another site, see [off-site backups](docs/offsite.md).
