@@ -2,12 +2,18 @@ FROM docker.io/library/caddy:2.11.9-builder@sha256:0d050ef6a4631dce247bf0a33cc9c
 
 # Security pins for Caddy 2.11.9. Revisit when updating Caddy.
 # sdk/log pulls in the matching patched OpenTelemetry core, SDK and trace.
+# smallstep/certificates v0.31.0 and cli-utils v0.13.0 drop the unpatched
+# go-jose/v3 (GO-2026-6810..6813); chi fixes GO-2026-6824; x/net fixes
+# GO-2026-7051 and GO-2026-7052.
 RUN xcaddy build "${CADDY_VERSION:?}" --output /usr/bin/caddy \
     --with github.com/caddy-dns/cloudflare@v0.2.4 \
-    --replace golang.org/x/net=golang.org/x/net@v0.63.0 \
+    --replace golang.org/x/net=golang.org/x/net@v0.65.0 \
     --replace golang.org/x/crypto=golang.org/x/crypto@v0.60.0 \
     --replace github.com/klauspost/compress@v1.20.1=github.com/klauspost/compress@v1.20.2 \
-    --replace go.opentelemetry.io/otel/sdk/log@v0.22.0=go.opentelemetry.io/otel/sdk/log@v1.47.0
+    --replace go.opentelemetry.io/otel/sdk/log@v0.22.0=go.opentelemetry.io/otel/sdk/log@v1.47.0 \
+    --replace github.com/go-chi/chi/v5=github.com/go-chi/chi/v5@v5.5.0 \
+    --replace github.com/smallstep/certificates=github.com/smallstep/certificates@v0.31.0 \
+    --replace github.com/smallstep/cli-utils=github.com/smallstep/cli-utils@v0.13.0
 
 FROM docker.io/library/caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 
